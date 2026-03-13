@@ -1,10 +1,11 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
-import { useContext } from "react";
-import { AuthContext } from "./context/AuthContext";
+import Mood from "./pages/Mood";
+import Focus from "./pages/Focus";
+import Goals from "./pages/Goals";
+import Vision from "./pages/Vision";
 import Signup from "./pages/Signup";
-
 
 function Protected({ children }) {
   const token = localStorage.getItem("token");
@@ -12,26 +13,59 @@ function Protected({ children }) {
   if (!token) return <Login />;
   return children;
 }
+
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
+    <Routes>
+      <Route path="/" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
 
-        <Route path="/" element={<Login />} />
+      <Route
+        path="/dashboard"
+        element={
+          <Protected>
+            <Dashboard />
+          </Protected>
+        }
+      />
 
-<Route path="/signup" element={<Signup />} />
-        <Route
-          path="/dashboard"
-          element={
-            <Protected>
-              <Dashboard />
-            </Protected>
-          }
-        />
+      <Route
+        path="/mood"
+        element={
+          <Protected>
+            <Mood />
+          </Protected>
+        }
+      />
 
-      </Routes>
-    </BrowserRouter>
+      <Route
+        path="/focus"
+        element={
+          <Protected>
+            <Focus />
+          </Protected>
+        }
+      />
+
+      <Route
+        path="/goals"
+        element={
+          <Protected>
+            <Goals />
+          </Protected>
+        }
+      />
+
+      <Route
+        path="/vision"
+        element={
+          <Protected>
+            <Vision />
+          </Protected>
+        }
+      />
+    </Routes>
   );
 }
 
-export default App;
+export default App;   
