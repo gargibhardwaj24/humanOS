@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, NavLink } from "react-router-dom";
 import { LogOut, Palette, Target, Flag, Sparkles, ArrowRight, CheckCircle, XCircle, TrendingUp, Clock } from "lucide-react";
 
@@ -69,7 +69,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f8fafc] via-[#f0f8e3] to-[#e4f1cd] font-sans pb-20 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-[#f8fafc] via-[#f0f8e3] to-[#e4f1cd] font-sans relative overflow-hidden">
 
       {/* Background blobs */}
       <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-white/60 to-transparent pointer-events-none z-0"></div>
@@ -304,6 +304,72 @@ export default function Dashboard() {
           </div>
         </div>
 
+      </div>
+
+      {/* ─── Footer Branding ─── */}
+      <FooterBranding />
+    </div>
+  );
+}
+
+/* ─── Footer Branding Component with scroll-triggered rise animation ─── */
+function FooterBranding() {
+  const footerRef = useRef(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setIsVisible(true);
+      },
+      { threshold: 0.15 }
+    );
+    if (footerRef.current) observer.observe(footerRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={footerRef} className="relative z-10 mt-16">
+      {/* Themed footer area */}
+      <div className="relative overflow-hidden pt-10 pb-12 bg-gradient-to-b from-transparent via-[#d6e8b0]/30 to-[#c5df8b]/25">
+        {/* Subtle glow accents */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-48 bg-[#b4d455]/10 rounded-full blur-[120px] pointer-events-none"></div>
+        <div className="absolute bottom-0 right-1/4 w-60 h-60 bg-[#a4cc49]/8 rounded-full blur-[80px] pointer-events-none"></div>
+
+        {/* Giant "humanOS" text — slow rise animation */}
+        <div className="relative flex items-center justify-center overflow-hidden select-none" style={{ height: '180px' }}>
+          <span
+            style={{
+              fontSize: 'clamp(100px, 15vw, 220px)',
+              fontWeight: 900,
+              letterSpacing: '-0.03em',
+              lineHeight: 1,
+              background: 'linear-gradient(180deg, rgba(100,150,20,0.35) 0%, rgba(139,187,39,0.18) 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
+              userSelect: 'none',
+              transform: isVisible ? 'translateY(0)' : 'translateY(80px)',
+              opacity: isVisible ? 1 : 0,
+              transition: 'transform 1.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 2s ease',
+            }}
+          >
+            humanOS
+          </span>
+
+          {/* Bottom 30% blur/fade mask */}
+          <div
+            className="absolute bottom-0 left-0 w-full pointer-events-none"
+            style={{
+              height: '30%',
+              backdropFilter: 'blur(6px)',
+              WebkitBackdropFilter: 'blur(6px)',
+              maskImage: 'linear-gradient(to bottom, transparent 0%, black 100%)',
+              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 100%)',
+              background: 'linear-gradient(to bottom, transparent 0%, rgba(228,241,205,0.6) 40%, rgba(228,241,205,0.95) 100%)',
+            }}
+          />
+        </div>
       </div>
     </div>
   );
