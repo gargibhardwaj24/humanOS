@@ -16,6 +16,8 @@ app.use(express.json());
 
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/entries", require("./routes/entries"));
+app.use("/api/focus", require("./routes/focus"));
+app.use("/api/goals", require("./routes/goals"));
 
 app.listen(5000, () => {
   console.log("Server running on port 5000");

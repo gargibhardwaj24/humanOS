@@ -48,7 +48,7 @@ export default function MarbleEntryModal({ isOpen, entry, onClose }) {
             </div>
             
             {/* Full Journal Text */}
-            <div className="flex-1 overflow-y-auto p-6 lg:p-10 scrollbar-hide">
+            <div className="flex-1 overflow-y-auto p-6 lg:p-10 scrollbar-themed">
               <div className="max-w-2xl mx-auto">
                 <p className={`text-lg md:text-xl leading-relaxed whitespace-pre-wrap ${entry.isEmpty ? 'text-slate-400 italic text-center py-10' : 'text-slate-700'}`}>
                   {entry.journalEntry}
