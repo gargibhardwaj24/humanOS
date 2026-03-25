@@ -24,6 +24,13 @@ export default function MoodSelector({ onDragMarble, onDropMarble }) {
     }
   };
 
+  const handleDoubleTap = (mood) => {
+    if (droppedMoodId === mood.id) return;
+    onDropMarble(mood.id);
+    setDroppedMoodId(mood.id);
+    setTimeout(() => setDroppedMoodId(null), 800);
+  };
+
   return (
     <div className="flex justify-center gap-4 border-2 border-[#BED773] bg-[#F2FDE0] sm:gap-6 md:gap-8 w-full max-w-lg mx-auto  backdrop-blur-xl p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/80 mb-8 relative z-10">
       {MOODS.map((mood) => (
@@ -37,6 +44,7 @@ export default function MoodSelector({ onDragMarble, onDropMarble }) {
               dragSnapToOrigin
               onDragStart={() => onDragMarble(true)}
               onDragEnd={(event, info) => handleDragEnd(mood, event, info)}
+              onDoubleClick={() => handleDoubleTap(mood)}
               className="w-10 h-10 z-100 sm:w-12 sm:h-12 rounded-full cursor-grab active:cursor-grabbing flex items-center justify-center text-lg sm:text-xl z-50 relative transition-opacity duration-300"
               style={{
                 // Solid Color with slight 3D shading

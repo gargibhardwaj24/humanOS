@@ -45,7 +45,7 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
           </div>
 
           {/* Grid Content */}
-          <div className="flex-1 overflow-y-auto p-6 scrollbar-hide">
+          <div className="flex-1 overflow-y-auto p-6 scrollbar-themed">
             {entries.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-slate-400">
                 <p>No journal entries found for this month.</p>
@@ -124,7 +124,7 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
                 </div>
                 
                 {/* Full Journal Text */}
-                <div className="flex-1 overflow-y-auto p-6 lg:p-10 scrollbar-hide">
+                <div className="flex-1 overflow-y-auto p-6 lg:p-10 scrollbar-themed">
                   <div className="max-w-2xl mx-auto">
                     <p className="text-slate-700 text-lg md:text-xl leading-relaxed whitespace-pre-wrap">
                       {selectedEntry.journalEntry || "No detailed thoughts written for this entry."}

@@ -245,55 +245,75 @@ export default function Mood() {
       <div className="absolute -top-40 -right-40 w-96 h-96 bg-[#BED773]/20 rounded-full blur-[100px] pointer-events-none z-0"></div>
       <div className="absolute bottom-40 -left-40 w-96 h-96 bg-[#E2F4C6]/40 rounded-full blur-[100px] pointer-events-none z-0"></div>
 
-      {/* Header */}
-      <div className="flex items-center justify-between mt-10 p-6 w-full max-w-2xl mx-auto absolute top-0 left-0 right-0 z-20">
+      {/* Split Desktop Layout */}
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 md:mt-16 relative z-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+          
+          {/* Left Column: Mood Selector & Jar */}
+          <div className="lg:col-span-7 flex flex-col items-center w-full">
+            <div className="w-full max-w-lg mx-auto z-20 relative lg:mt-6">
+              <MoodSelector onDragMarble={handleDragMarble} onDropMarble={handleDropMarble} />
+            </div>
+            
+            {/* 3D Scene Area */}
+            <div className="w-full max-w-2xl mx-auto relative z-10 -mt-28 lg:-mt-20 pointer-events-auto">
+              <MoodScene 
+                marbles={marbles} 
+                isLidOpen={isLidOpen} 
+                hasPendingDrop={!!pendingDrop} 
+                onMarbleClick={handleMarbleClick}
+              />
+            </div>
+          </div>
 
-         {/* Centered Month Navigation */}
-         <div className="flex items-center gap-1 sm:gap-2 absolute left-1/2 -translate-x-1/2  ">
-           <button onClick={handlePrevMonth} className="p-2 sm:p-2.5 bg-white/70 backdrop-blur-md rounded-xl hover:bg-white shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all">
-             <ChevronLeft size={20} className="text-slate-700" />
-           </button>
-           <h1 className="text-base sm:text-3xl m-4 font-bold text-slate-800 min-w-[120px] text-center">
-             {currentMonthName} {currentYear}
-           </h1>
-           <button onClick={handleNextMonth} className="p-2 sm:p-2.5 bg-white/70 backdrop-blur-md rounded-xl hover:bg-white shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all">
-             <ChevronRight size={20} className="text-slate-700" />
-           </button>
-         </div>
-      </div>
+          {/* Right Column: Timeline & Context */}
+          <div className="lg:col-span-5 flex flex-col relative z-40 lg:pl-4 space-y-6 lg:space-y-10 mb-20 lg:mb-10 lg:pt-6">
+            
+            {/* Context Header: Navigation */}
+            <div className="flex flex-col sm:flex-row lg:flex-row items-center sm:items-start lg:items-center justify-center lg:justify-start gap-4 p-3 sm:p-4 rounded-3xl backdrop-blur-md">
+              <div className="flex items-center gap-1 sm:gap-2">
+                <button onClick={handlePrevMonth} className="p-2 bg-white/60 backdrop-blur-md rounded-xl hover:bg-white shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all border border-white/60">
+                  <ChevronLeft size={20} className="text-slate-700" />
+                </button>
+                <h1 className="text-2xl sm:text-3xl lg:text-3xl font-bold text-slate-800 min-w-[160px] text-center tracking-tight">
+                  {currentMonthName} {currentYear}
+                </h1>
+                <button onClick={handleNextMonth} className="p-2 bg-white/60 backdrop-blur-md rounded-xl hover:bg-white shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all border border-white/60">
+                  <ChevronRight size={20} className="text-slate-700" />
+                </button>
+              </div>
+            </div>
 
-      {/* UI Overlay & Cards Content */}
-      <div className="w-full max-w-2xl mx-auto mt-25 px-4 sm:px-6 relative z-0 pt-36">
-        <MoodSelector onDragMarble={handleDragMarble} onDropMarble={handleDropMarble} />
-        
-        {/* 3D Scene Area */}
-        <div className="w-full max-w-2xl mx-auto relative z-10 -mt-28 ">
-          <MoodScene 
-            marbles={marbles} 
-            isLidOpen={isLidOpen} 
-            hasPendingDrop={!!pendingDrop} 
-            onMarbleClick={handleMarbleClick}
-          />
-        </div>
+            {/* Journals Timeline List */}
+            <div className="space-y-4 px-2">
+               <div className="flex items-center justify-between mb-4 lg:mb-6">
+                 <h3 className="text-xl lg:text-2xl font-bold text-slate-800 flex items-center gap-2">
+                   This week
+                   <span className="text-sm font-medium bg-white/60 px-2 py-0.5 rounded-lg text-slate-500 shadow-sm border border-white/50">{thisWeeksEntries.length}</span>
+                 </h3>
+                 <button 
+                   onClick={() => setIsMonthViewOpen(true)}
+                   className="text-sm font-bold text-[#b4d455] hover:text-[#9cbb45] transition-colors py-1.5 px-4 bg-white/60 hover:bg-white backdrop-blur-md border border-white shadow-sm rounded-xl"
+                 >
+                   View full month
+                 </button>
+               </div>
+               
+               <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 pb-10 scrollbar-themed">
+                 {thisWeeksEntries.length === 0 ? (
+                   <div className="text-center bg-white/40 backdrop-blur-sm rounded-3xl p-8 border border-white/60 shadow-sm">
+                     <p className="text-slate-600 font-medium">No journals yet this week.</p>
+                     <p className="text-sm text-slate-500 mt-1">Drop a marble to record your mood!</p>
+                   </div>
+                 ) : (
+                   thisWeeksEntries.map(entry => (
+                     <JournalCard key={entry.id} {...entry} />
+                   ))
+                 )}
+               </div>
+            </div>
 
-        <div className="mt-8 px-2 space-y-4 relative z-40 mb-10 ">
-           <div className="flex items-center justify-between mb-2 px-1">
-             <h3 className="text-xl font-bold text-slate-800">This week's Journals</h3>
-             <button 
-               onClick={() => setIsMonthViewOpen(true)}
-               className="text-sm font-bold text-[#BED773] hover:text-[#a5c358] transition-colors py-1 px-3 bg-[#BED773]/10 rounded-xl"
-             >
-               View full month
-             </button>
-           </div>
-           
-           {thisWeeksEntries.length === 0 ? (
-             <p className="text-center text-slate-400 py-6 font-medium">No journals yet this week.</p>
-           ) : (
-             thisWeeksEntries.map(entry => (
-               <JournalCard key={entry.id} {...entry} />
-             ))
-           )}
+          </div>
         </div>
       </div>
 
