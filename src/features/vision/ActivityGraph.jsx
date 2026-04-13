@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-// Processes raw focus sessions into a 365-day array
+
 const processHeatmapData = (sessions) => {
   const dateCounts = {};
   let total = 0;
@@ -34,7 +34,10 @@ export default function ActivityGraph({ heatmapTrigger }) {
   useEffect(() => {
     const fetchActivities = async () => {
       try {
-        const response = await fetch("http://localhost:5000/api/focus");
+        const token = localStorage.getItem("token");
+        const response = await fetch("http://localhost:5000/api/focus", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
         if (response.ok) {
           const sessions = await response.json();
           const processed = processHeatmapData(sessions);
@@ -56,19 +59,19 @@ export default function ActivityGraph({ heatmapTrigger }) {
     return 'bg-[#4f611f]';
   };
 
-  // Bundle 1D array into groups of 7 for vertical flex columns
+
   const weeks = [];
   for (let i = 0; i < data.length; i += 7) {
     weeks.push(data.slice(i, i + 7));
   }
 
-  // Identify months for the x-axis labels
+
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   
-  // Calculate when months change across the columns
+
   const monthLabels = weeks.map((week) => {
     const firstDay = week[0].date;
-    // Only show label if it's roughly the first week of the month
+
     if (firstDay.getDate() <= 7) {
       return months[firstDay.getMonth()];
     }
@@ -79,7 +82,7 @@ export default function ActivityGraph({ heatmapTrigger }) {
     <div className="w-full mt-10 md:mt-12 mb-20">
       <div className="bg-white/40 backdrop-blur-xl border border-white/60 p-6 sm:p-8 rounded-[32px] sm:rounded-[40px] shadow-[0_8px_30px_rgba(0,0,0,0.04)] overflow-hidden">
         
-        {/* Header Stats & Legend */}
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
             {total} <span className="text-slate-500 font-bold ml-1 text-base sm:text-xl relative -top-[2px]">sessions logged in the past one year</span>
@@ -97,10 +100,10 @@ export default function ActivityGraph({ heatmapTrigger }) {
           </div>
         </div>
 
-        {/* Scrollable Heatmap Container */}
+
         <div className="overflow-x-auto pb-4 scrollbar-themed w-full cursor-grab active:cursor-grabbing">
           <div className="flex flex-col gap-2 min-w-max">
-            {/* The Graph Matrix */}
+
             <div className="flex gap-1.5">
               {weeks.map((week, wIdx) => (
                 <div key={wIdx} className="flex flex-col gap-1.5">
@@ -115,7 +118,7 @@ export default function ActivityGraph({ heatmapTrigger }) {
               ))}
             </div>
             
-            {/* The Month Labels aligned matching columns */}
+
             <div className="flex gap-1.5 mt-2 overflow-hidden h-6">
                {monthLabels.map((label, i) => (
                  <div key={i} className="w-4 shrink-0 text-xs font-bold text-slate-400">

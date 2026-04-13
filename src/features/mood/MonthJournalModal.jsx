@@ -25,7 +25,7 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
           exit={{ scale: 0.95, opacity: 0, y: 20 }}
           className="w-full max-w-4xl max-h-[90vh] bg-[#E2F4C6] rounded-[32px] overflow-hidden shadow-2xl relative flex flex-col border border-white"
         >
-          {/* Header */}
+
           <div className="flex-shrink-0 flex items-center justify-between p-6 bg-white/60 backdrop-blur-md border-b border-white">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-[#E2F4C6] flex items-center justify-center shadow-inner">
@@ -44,7 +44,7 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
             </button>
           </div>
 
-          {/* Grid Content */}
+
           <div className="flex-1 overflow-y-auto p-6 scrollbar-themed">
             {entries.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-slate-400">
@@ -59,13 +59,13 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
                     whileHover={{ scale: 1.02 }}
                     className="bg-white rounded-3xl p-5 shadow-sm border border-white/80 aspect-square flex flex-col relative overflow-hidden group cursor-pointer"
                   >
-                    {/* Decorative Background Blob */}
+
                     <div 
                       className="absolute -top-10 -right-10 w-24 h-24 rounded-full opacity-20 blur-xl pointer-events-none transition-all group-hover:scale-150 group-hover:opacity-40"
                       style={{ backgroundColor: entry.moodColor }}
                     />
                     
-                    {/* Header: Date & Mood */}
+
                     <div className="flex items-center justify-between mb-3 relative z-10">
                       <span className="text-xs font-bold text-slate-400">
                         {entry.rawDate?.toLocaleDateString([], { month: 'short', day: 'numeric' })}
@@ -78,7 +78,7 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
                       </div>
                     </div>
 
-                    {/* Content */}
+
                     <div className="flex-1 overflow-hidden relative z-10">
                       <h4 className="font-bold text-slate-800 text-sm mb-1 line-clamp-1">{entry.reason}</h4>
                       <p className="text-xs text-slate-500 leading-relaxed line-clamp-4">
@@ -90,7 +90,7 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
               </div>
             )}
           </div>
-          {/* Detailed Entry Overlay */}
+
           <AnimatePresence>
             {selectedEntry && (
               <motion.div
@@ -99,7 +99,7 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
                 exit={{ opacity: 0, scale: 0.95 }}
                 className="absolute inset-0 z-20 bg-[#f8fafc] flex flex-col"
               >
-                {/* Detailed Header */}
+
                 <div className="flex-shrink-0 flex items-center justify-between p-6 bg-white/60 backdrop-blur-md border-b border-white">
                   <div className="flex items-center gap-4">
                     <div 
@@ -123,7 +123,7 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
                   </button>
                 </div>
                 
-                {/* Full Journal Text */}
+
                 <div className="flex-1 overflow-y-auto p-6 lg:p-10 scrollbar-themed">
                   <div className="max-w-2xl mx-auto">
                     <p className="text-slate-700 text-lg md:text-xl leading-relaxed whitespace-pre-wrap">

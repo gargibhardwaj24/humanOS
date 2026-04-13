@@ -19,6 +19,15 @@ const GoalSchema = new mongoose.Schema({
     enum: ['weekly', 'monthly', 'quarterly', 'yearly'],
     required: true,
   },
+  parentId: {
+    type: String,
+    default: null
+  },
+
+  parentContinent: { type: String, default: null },
+  parentCountry:   { type: String, default: null },
+  parentState:     { type: String, default: null },
+
   isCompleted: {
     type: Boolean,
     default: false,

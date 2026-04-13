@@ -5,7 +5,7 @@ import { Sphere, MeshTransmissionMaterial } from '@react-three/drei';
 export default function Marble({ position, color, onClick }) {
   const ref = useRef();
 
-  // Three.js colors fail with #RRGGBBAA hex formats that end in trailing alpha ('ff'). Strip it down to 6-chars.
+
   const renderColor = color && color.length === 9 && color.toLowerCase().endsWith('ff') 
     ? color.slice(0, 7) 
     : color;
@@ -25,7 +25,7 @@ export default function Marble({ position, color, onClick }) {
       ref={ref}
       position={position}
       colliders="ball"
-      restitution={0.6} // Bounciness
+      restitution={0.6}
       friction={0.4}
       mass={1}
     >
@@ -33,7 +33,7 @@ export default function Marble({ position, color, onClick }) {
         args={[0.55, 32, 32]} 
         onClick={onClick}
         onPointerUp={(e) => {
-           // Also bind pointerUp in case OrbitControls suppresses typical onClick on certain devices
+
            if (onClick) onClick(e);
         }}
         onPointerOver={handlePointerOver}

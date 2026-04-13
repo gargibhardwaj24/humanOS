@@ -8,11 +8,14 @@ export default function Focus() {
   const [tasks, setTasks] = useState([]);
   const [heatmapTrigger, setHeatmapTrigger] = useState(0);
   
-  // Fetch today's focus sessions from the database
+
   useEffect(() => {
     const fetchFocusTasks = async () => {
       try {
-        const response = await fetch("http://localhost:5000/api/focus?today=true");
+        const token = localStorage.getItem("token");
+        const response = await fetch("http://localhost:5000/api/focus?today=true", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
         if (response.ok) {
           const data = await response.json();
           setTasks(prev => {
@@ -23,7 +26,7 @@ export default function Focus() {
               duration: d.duration,
               status: d.status
             }));
-            // Merge pending with DB tasks
+
             return [...pending, ...dbTasks];
           });
         }
@@ -41,13 +44,13 @@ export default function Focus() {
   const [isFocusMode, setIsFocusMode] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0); 
 
-  // Derived state
+
   const activeTask = tasks.find(t => t.id === activeTaskId);
   const pendingTasks = tasks.filter(t => t.status === 'pending');
   const completedTasks = tasks.filter(t => t.status === 'completed');
   const abandonedTasks = tasks.filter(t => t.status === 'abandoned');
 
-  // Timer tick effect
+
   useEffect(() => {
     let interval = null;
     if (isFocusMode && timeLeft > 0) {
@@ -99,7 +102,10 @@ export default function Focus() {
       try {
         await fetch("http://localhost:5000/api/focus", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { 
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${localStorage.getItem("token")}`
+          },
           body: JSON.stringify({
             taskName: taskToUpdate.name,
             duration: taskToUpdate.duration,
@@ -126,7 +132,10 @@ export default function Focus() {
       try {
         await fetch("http://localhost:5000/api/focus", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { 
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${localStorage.getItem("token")}`
+          },
           body: JSON.stringify({
             taskName: taskToUpdate.name,
             duration: taskToUpdate.duration,
@@ -148,12 +157,12 @@ export default function Focus() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#f8fafc] via-[#f0f8e3] to-[#e4f1cd] font-sans pb-20 relative overflow-hidden">
       
-      {/* Background blobs */}
+
       <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-white/60 to-transparent pointer-events-none z-0"></div>
       <div className="absolute -top-40 -right-40 w-96 h-96 bg-[#BED773]/20 rounded-full blur-[100px] pointer-events-none z-0"></div>
       <div className="absolute bottom-40 -left-40 w-96 h-96 bg-[#E2F4C6]/40 rounded-full blur-[100px] pointer-events-none z-0"></div>
 
-      {/* Main Focus UI Background Context */}
+
       <div className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 md:mt-16 z-10 relative transition-all duration-700 ${isFocusMode ? 'blur-md opacity-40 scale-[0.98]' : 'opacity-100 scale-100'}`}>
         
         <div className="mb-8">
@@ -163,10 +172,10 @@ export default function Focus() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           
-          {/* Left Column: Task List */}
+
           <div className="lg:col-span-7 flex flex-col space-y-8">
             
-            {/* Add Task Input Card */}
+
             <div className="bg-white/40 backdrop-blur-xl border border-white/60 p-6 sm:p-8 rounded-[32px] shadow-[0_8px_30px_rgba(0,0,0,0.04)] w-full">
               <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
                 <Target className="text-[#a4cc49]" /> 
@@ -203,7 +212,7 @@ export default function Focus() {
               </div>
             </div>
 
-            {/* Pending Tasks List */}
+
             <div className="space-y-4">
               <h3 className="text-lg font-bold text-slate-700 pl-2">Pending Tasks Today</h3>
               {pendingTasks.length === 0 ? (
@@ -252,7 +261,7 @@ export default function Focus() {
 
           </div>
 
-          {/* Right Column: Stats Panel */}
+
           <div className="lg:col-span-5">
              <div className="bg-gradient-to-br from-[#c5df8b] to-[#a4cc49] p-8 rounded-[40px] shadow-[0_10px_40px_rgba(164,204,73,0.3)] text-white relative overflow-hidden">
                 <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/20 rounded-full blur-2xl"></div>
@@ -281,7 +290,7 @@ export default function Focus() {
                      </div>
                    </div>
 
-                   {/* Abandoned Tasks */}
+
                    {abandonedTasks.length > 0 && (
                      <div className="space-y-3 mt-6 pt-6 border-t border-white/20">
                        <h4 className="font-bold text-red-100/90 text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
@@ -308,11 +317,11 @@ export default function Focus() {
           </div>
         </div>
 
-        {/* Contribution Activity Graph */}
+
         <ActivityGraph heatmapTrigger={heatmapTrigger} />
       </div>
 
-      {/* Extreme Blur Interstitial Modal - FOCUS MODE */}
+
       <AnimatePresence>
         {isFocusMode && activeTask && (
           <motion.div 

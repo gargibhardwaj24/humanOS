@@ -19,7 +19,7 @@ export default function Signup() {
 
       if (res.ok) {
         alert("Account created successfully! Please login.");
-        nav("/");   // go to login
+        nav("/");
       } else {
         alert(data.error || "Signup failed");
       }

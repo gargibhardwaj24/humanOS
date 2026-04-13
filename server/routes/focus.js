@@ -1,16 +1,13 @@
 const express = require("express");
 const router = express.Router();
 const FocusSession = require("../models/FocusSession");
+const auth = require("../middleware/auth");
 
-// Get all focus sessions (optionally filtered by today)
-router.get("/", async (req, res) => {
+router.get("/", auth, async (req, res) => {
   try {
     const { today } = req.query;
-    let filter = {};
-    
-    // Default: fetch sessions for this specific user. For now, it's global "anonymous"
-    // Wait, the user wants "how many sessions are logged in per day"
-    // Filtering by 'today' boolean
+    let filter = { userId: req.userId };
+
     if (today === 'true') {
       const now = new Date();
       const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -18,8 +15,7 @@ router.get("/", async (req, res) => {
       
       filter.sessionDate = { $gte: startOfDay, $lt: endOfDay };
     }
-    
-    // Sort descending by date
+
     const sessions = await FocusSession.find(filter).sort({ sessionDate: -1 });
     res.json(sessions);
   } catch (err) {
@@ -28,13 +24,12 @@ router.get("/", async (req, res) => {
   }
 });
 
-// Save a newly finished or abandoned session
-router.post("/", async (req, res) => {
+router.post("/", auth, async (req, res) => {
   try {
-    const { taskName, duration, status, userId = "anonymous" } = req.body;
+    const { taskName, duration, status } = req.body;
     
     const newSession = new FocusSession({
-      userId,
+      userId: req.userId,
       taskName,
       duration,
       status

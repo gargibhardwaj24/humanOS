@@ -30,9 +30,7 @@ router.post("/google", async (req, res) => {
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
-});
-
-// SIGNUP ROUTE
+});
 router.post("/signup", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -48,10 +46,7 @@ router.post("/signup", async (req, res) => {
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
-});
-
-
-// LOGIN ROUTE 
+});
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -73,6 +68,5 @@ router.post("/login", async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 });
-
 
 module.exports = router;

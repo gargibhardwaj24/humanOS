@@ -6,6 +6,7 @@ import Focus from "./pages/Focus";
 import Goals from "./pages/Goals";
 import Vision from "./pages/Vision";
 import Signup from "./pages/Signup";
+import Profile from "./pages/Profile";
 
 function Protected({ children }) {
   const token = localStorage.getItem("token");
@@ -19,6 +20,10 @@ function App() {
     <Routes>
       <Route path="/" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route 
+        path="/profile" 
+        element={<Protected><Profile /></Protected>} 
+      />
 
       <Route
         path="/dashboard"

@@ -8,7 +8,7 @@ export default function MoodScene({ marbles, isLidOpen, hasPendingDrop, onMarble
   return (
     <div className="w-full h-[500px] md:h-[600px] relative">
       <Canvas camera={{ position: [0, 5, 15], fov: 45 }}>
-        {/* Lights for realistic glass reflection */}
+
         <ambientLight intensity={0.5} />
         <directionalLight position={[10, 10, 5]} intensity={1.5} castShadow />
         <Environment preset="studio" />
@@ -28,7 +28,7 @@ export default function MoodScene({ marbles, isLidOpen, hasPendingDrop, onMarble
           ))}
         </Physics>
         
-        {/* OrbitControls configured to limit user movement for a clean UI feel */}
+
         <OrbitControls 
           makeDefault
           enableZoom={false} 

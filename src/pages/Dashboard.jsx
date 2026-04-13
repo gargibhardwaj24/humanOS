@@ -1,51 +1,121 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, NavLink } from "react-router-dom";
-import { LogOut, Palette, Target, Flag, Sparkles, ArrowRight, CheckCircle, XCircle, TrendingUp, Clock } from "lucide-react";
+import { Bell, Settings, ArrowRight, Zap } from "lucide-react";
 
-import moodImg from "../assets/mood.png";
-import focusImg from "../assets/bullseye.png";
-import goalsImg from "../assets/goal.png";
-import visionImg from "../assets/star.png";
+const API_BASE = "http://localhost:5000/api";
+
+function getGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return "Good Morning";
+  if (h < 17) return "Good Afternoon";
+  return "Good Evening";
+}
 
 export default function Dashboard() {
   const nav = useNavigate();
-  const [focusStats, setFocusStats] = useState({ completed: 0, abandoned: 0, totalMinutes: 0 });
-  const [moodCount, setMoodCount] = useState(0);
+  const [userName, setUserName] = useState("User");
+  const [moodEntries, setMoodEntries] = useState([]);
+  const [focusSessions, setFocusSessions] = useState([]);
+  const [goals, setGoals] = useState([]);
 
   useEffect(() => {
-    // Fetch today's focus sessions
-    const fetchFocusStats = async () => {
-      try {
-        const res = await fetch("http://localhost:5000/api/focus?today=true");
-        if (res.ok) {
-          const data = await res.json();
-          const completed = data.filter(s => s.status === 'completed').length;
-          const abandoned = data.filter(s => s.status === 'abandoned').length;
-          const totalMinutes = data.filter(s => s.status === 'completed').reduce((acc, s) => acc + s.duration, 0);
-          setFocusStats({ completed, abandoned, totalMinutes });
-        }
-      } catch (err) {
-        console.error("Failed to fetch focus stats:", err);
-      }
-    };
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    const headers = { Authorization: `Bearer ${token}` };
 
-    // Fetch this month's mood entries
-    const fetchMoodStats = async () => {
-      try {
-        const now = new Date();
-        const res = await fetch(`http://localhost:5000/api/entries?month=${now.getMonth() + 1}&year=${now.getFullYear()}`);
-        if (res.ok) {
-          const data = await res.json();
-          setMoodCount(data.length);
-        }
-      } catch (err) {
-        console.error("Failed to fetch mood stats:", err);
-      }
-    };
+    fetch(`${API_BASE}/profile`, { headers })
+      .then((r) => r.json())
+      .then((d) => { if (d.name) setUserName(d.name); })
+      .catch(() => {});
 
-    fetchFocusStats();
-    fetchMoodStats();
+    const now = new Date();
+    fetch(`${API_BASE}/entries?month=${now.getMonth() + 1}&year=${now.getFullYear()}`, { headers })
+      .then((r) => r.json())
+      .then((d) => setMoodEntries(Array.isArray(d) ? d : []))
+      .catch(() => {});
+
+    fetch(`${API_BASE}/focus`, { headers })
+      .then((r) => r.json())
+      .then((d) => setFocusSessions(Array.isArray(d) ? d : []))
+      .catch(() => {});
+
+    fetch(`${API_BASE}/goals?category=yearly&parentId=null`, { headers })
+      .then((r) => r.json())
+      .then((d) => setGoals(Array.isArray(d) ? d : []))
+      .catch(() => {});
   }, []);
+
+  const todayStr = new Date().toDateString();
+
+  const totalFocusMinutes = useMemo(
+    () => focusSessions
+      .filter((s) => s.status === "completed" && new Date(s.sessionDate).toDateString() === todayStr)
+      .reduce((a, s) => a + (s.duration || 0), 0),
+    [focusSessions, todayStr]
+  );
+
+  const todaySessions = useMemo(
+    () => focusSessions.filter((s) => s.status === "completed" && new Date(s.sessionDate).toDateString() === todayStr).length,
+    [focusSessions, todayStr]
+  );
+
+  const completedGoals = useMemo(
+    () => goals.filter((g) => g.completed).length,
+    [goals]
+  );
+  const successRate = goals.length > 0 ? Math.round((completedGoals / goals.length) * 100) : 0;
+
+  const todayMoodEntries = useMemo(
+    () => moodEntries.filter((e) => new Date(e.entryDate).toDateString() === todayStr),
+    [moodEntries, todayStr]
+  );
+
+  const moodGroups = useMemo(() => {
+    const positiveIds = ["great", "good", "neutral"];
+    const negativeIds = ["bad", "awful"];
+    let pos = 0, neg = 0;
+    moodEntries.forEach((e) => {
+      const id = (e.moodId || "").toLowerCase();
+      if (negativeIds.includes(id)) neg++;
+      else pos++;
+    });
+    const total = moodEntries.length;
+    const posPercent = total > 0 ? Math.round((pos / total) * 100) : 0;
+    const negPercent = total > 0 ? Math.round((neg / total) * 100) : 0;
+    return {
+      segments: [
+        { id: "positive", label: "Positive", color: "#6b9e1f", count: pos, percent: posPercent },
+        { id: "negative", label: "Negative", color: "#e07460", count: neg, percent: negPercent },
+      ],
+      positivePercent: posPercent,
+    };
+  }, [moodEntries]);
+
+  const weeklyFocusData = useMemo(() => {
+    const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+    const data = days.map((d) => ({ day: d, hours: 0 }));
+    focusSessions
+      .filter((s) => s.status === "completed")
+      .forEach((s) => {
+        const d = new Date(s.sessionDate || s.createdAt || s.date);
+        if (isNaN(d.getTime())) return;
+        const dayIdx = (d.getDay() + 6) % 7;
+        if (dayIdx >= 0 && dayIdx < 7 && data[dayIdx]) {
+          data[dayIdx].hours += (s.duration || 0) / 60;
+        }
+      });
+    return data;
+  }, [focusSessions]);
+
+  const maxFocusHours = Math.max(...weeklyFocusData.map((d) => d.hours), 1);
+
+  const moodProgressData = useMemo(() => {
+    const total = moodEntries.length;
+    if (total === 0) return 0;
+    const half = Math.ceil(total / 2);
+    const filled = Math.min(todayMoodEntries.length, 4);
+    return filled;
+  }, [todayMoodEntries, moodEntries]);
 
   const navLinks = [
     { to: "/dashboard", label: "Home" },
@@ -54,42 +124,41 @@ export default function Dashboard() {
     { to: "/goals", label: "Goals" },
   ];
 
-  const featureCards = [
-    { label: "Mood", icon: moodImg, route: "/mood", description: "Track your daily emotions", color: "from-[#F9E4C8] to-[#F5D0A9]", iconBg: "bg-orange-100", lucideIcon: <Palette className="text-orange-400" size={20} /> },
-    { label: "Focus", icon: focusImg, route: "/focus", description: "Deep work sessions", color: "from-[#D2EBA1] to-[#B4D455]", iconBg: "bg-green-100", lucideIcon: <Target className="text-green-600" size={20} /> },
-    { label: "Goals", icon: goalsImg, route: "/goals", description: "Set & achieve your targets", color: "from-[#C8DCFA] to-[#A9C4F5]", iconBg: "bg-blue-100", lucideIcon: <Flag className="text-blue-500" size={20} /> },
-    { label: "Vision", icon: visionImg, route: "/vision", description: "Your bigger picture", color: "from-[#F5D5F0] to-[#E8B8E2]", iconBg: "bg-purple-100", lucideIcon: <Sparkles className="text-purple-500" size={20} /> },
+  const quickAccess = [
+    { label: "Mood", icon: "😊", color: "#a4cc49", to: "/mood" },
+    { label: "Focus", icon: "⚡", color: "#6b9e1f", to: "/focus" },
+    { label: "Goals", icon: "🌿", color: "#8ea73e", to: "/goals" },
+    { label: "Vision", icon: "👁", color: "#5c8a1a", to: "/vision" },
   ];
 
-  const formatTime = (minutes) => {
-    if (minutes < 60) return `${minutes}m`;
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    return m > 0 ? `${h}h ${m}m` : `${h}h`;
-  };
+  const subtitles = [
+    "The mind is a garden. Let's cultivate focus and clarity tonight.",
+    "Your potential is limitless. Let's make today count.",
+    "Small steps lead to big changes. Keep going.",
+  ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f8fafc] via-[#f0f8e3] to-[#e4f1cd] font-sans relative overflow-hidden">
+    <div className="min-h-screen font-sans relative overflow-x-hidden" style={{ background: "linear-gradient(135deg, #f6fae8 0%, #edf5d8 30%, #e8f2cc 60%, #f0f7e0 100%)" }}>
 
-      {/* Background blobs */}
-      <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-white/60 to-transparent pointer-events-none z-0"></div>
-      <div className="absolute -top-40 -right-40 w-96 h-96 bg-[#BED773]/20 rounded-full blur-[100px] pointer-events-none z-0"></div>
-      <div className="absolute bottom-40 -left-40 w-96 h-96 bg-[#E2F4C6]/40 rounded-full blur-[100px] pointer-events-none z-0"></div>
-      <div className="absolute top-1/2 right-20 w-64 h-64 bg-[#d2eba1]/20 rounded-full blur-[80px] pointer-events-none z-0"></div>
+      <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-white/50 to-transparent pointer-events-none z-0"></div>
+      <div className="absolute -top-40 -right-40 w-96 h-96 bg-[#BED773]/15 rounded-full blur-[100px] pointer-events-none z-0"></div>
+      <div className="absolute bottom-40 -left-40 w-96 h-96 bg-[#E2F4C6]/30 rounded-full blur-[100px] pointer-events-none z-0"></div>
+      <div className="absolute top-1/2 right-20 w-64 h-64 bg-[#d2eba1]/15 rounded-full blur-[80px] pointer-events-none z-0"></div>
 
-      {/* Navigation Bar */}
-      <div className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-8 md:pt-12">
+      <header className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6">
         <div className="flex items-center justify-between">
-          <nav className="bg-white/50 backdrop-blur-xl border border-white/60 rounded-full px-2 py-2 shadow-[0_4px_20px_rgba(0,0,0,0.04)] flex items-center gap-1">
-            {navLinks.map(link => (
+          <span className="text-xl font-black text-slate-800 tracking-tight">humanOS</span>
+
+          <nav className="hidden md:flex items-center gap-1 bg-white/40 backdrop-blur-xl border border-white/50 rounded-full px-2 py-1.5 shadow-sm">
+            {navLinks.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
                 className={({ isActive }) =>
-                  `px-5 py-2.5 rounded-full text-sm font-bold transition-all duration-300 ${
+                  `px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 ${
                     isActive
-                      ? "bg-[#c5df8b] text-white shadow-md"
-                      : "text-slate-500 hover:text-slate-800 hover:bg-white/60"
+                      ? "bg-white text-slate-800 shadow-sm"
+                      : "text-slate-500 hover:text-slate-800"
                   }`
                 }
               >
@@ -98,221 +167,317 @@ export default function Dashboard() {
             ))}
           </nav>
 
-          <button
-            onClick={() => {
-              localStorage.removeItem("token");
-              window.location.href = "/";
-            }}
-            className="p-3 bg-white/50 backdrop-blur-xl border border-white/60 rounded-full shadow-sm hover:bg-red-50 hover:border-red-200 transition-all group"
-            title="Logout"
-          >
-            <LogOut size={20} className="text-slate-400 group-hover:text-red-500 transition-colors" />
-          </button>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 md:mt-16">
-
-        {/* Hero Header */}
-        <div className="mb-10 md:mb-14">
-          <h1 className="text-4xl sm:text-5xl font-black text-slate-800 tracking-tight leading-tight">
-            Good {new Date().getHours() < 12 ? "Morning" : new Date().getHours() < 17 ? "Afternoon" : "Evening"} 👋
-          </h1>
-          <p className="text-slate-500 font-medium text-lg mt-2">Here's an overview of your day.</p>
-        </div>
-
-        {/* Stats Row — Visual Rich Cards */}
-        {(() => {
-          const totalSessions = focusStats.completed + focusStats.abandoned;
-          const successRate = totalSessions > 0 ? Math.round((focusStats.completed / totalSessions) * 100) : 0;
-          const focusGoalMinutes = 240; // 4h daily goal
-          const focusProgress = Math.min(100, Math.round((focusStats.totalMinutes / focusGoalMinutes) * 100));
-          const moodGoal = 30; // monthly mood entries goal
-          const moodProgress = Math.min(100, Math.round((moodCount / moodGoal) * 100));
-          // SVG donut helper
-          const donutRadius = 40;
-          const donutCircumference = 2 * Math.PI * donutRadius;
-
-          return (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 mb-10 md:mb-14">
-
-              {/* Card 1: Session Success Rate — Donut Chart */}
-              <div className="bg-white/50 backdrop-blur-xl border border-white/60 p-6 rounded-[28px] shadow-[0_8px_30px_rgba(0,0,0,0.04)] group hover:shadow-xl transition-all relative overflow-hidden">
-                <div className="absolute -top-8 -right-8 w-24 h-24 bg-green-200/30 rounded-full blur-2xl"></div>
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Success Rate</p>
-                <div className="flex items-center justify-center mb-4">
-                  <svg width="110" height="110" viewBox="0 0 100 100" className="drop-shadow-sm -rotate-90">
-                    <circle cx="50" cy="50" r={donutRadius} fill="none" stroke="#e2e8f0" strokeWidth="10" opacity="0.5" />
-                    <circle
-                      cx="50" cy="50" r={donutRadius} fill="none"
-                      stroke="url(#greenGrad)" strokeWidth="10" strokeLinecap="round"
-                      strokeDasharray={donutCircumference}
-                      strokeDashoffset={donutCircumference - (donutCircumference * successRate / 100)}
-                      className="transition-all duration-1000"
-                    />
-                    <defs>
-                      <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#a4cc49" />
-                        <stop offset="100%" stopColor="#6b9e1f" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  <div className="absolute flex flex-col items-center">
-                    <span className="text-3xl font-black text-slate-800">{successRate}%</span>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between text-xs font-bold text-slate-400">
-                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#a4cc49] inline-block"></span> Done {focusStats.completed}</span>
-                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-300 inline-block"></span> Left {focusStats.abandoned}</span>
-                </div>
-              </div>
-
-              {/* Card 2: Focus Time — Progress Bar + Big Number */}
-              <div className="bg-white/50 backdrop-blur-xl border border-white/60 p-6 rounded-[28px] shadow-[0_8px_30px_rgba(0,0,0,0.04)] group hover:shadow-xl transition-all relative overflow-hidden">
-                <div className="absolute -bottom-8 -left-8 w-24 h-24 bg-[#d2eba1]/30 rounded-full blur-2xl"></div>
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Focus Time</p>
-                  <div className="w-8 h-8 rounded-full bg-[#f0f8e3] flex items-center justify-center">
-                    <Clock className="text-[#8fa747]" size={16} />
-                  </div>
-                </div>
-                <p className="text-4xl font-black text-slate-800 mt-3 mb-1">{formatTime(focusStats.totalMinutes)}</p>
-                <p className="text-xs text-slate-400 font-medium mb-4">of {formatTime(focusGoalMinutes)} daily goal</p>
-                <div className="w-full h-3 bg-slate-100/80 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#c5df8b] to-[#6b9e1f] transition-all duration-1000"
-                    style={{ width: `${focusProgress}%` }}
-                  ></div>
-                </div>
-                <p className="text-right text-xs font-bold text-[#8fa747] mt-2">{focusProgress}%</p>
-              </div>
-
-              {/* Card 3: Today's Sessions — Mini Bar Chart */}
-              <div className="bg-white/50 backdrop-blur-xl border border-white/60 p-6 rounded-[28px] shadow-[0_8px_30px_rgba(0,0,0,0.04)] group hover:shadow-xl transition-all relative overflow-hidden">
-                <div className="absolute -top-8 -left-8 w-24 h-24 bg-[#BED773]/20 rounded-full blur-2xl"></div>
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Today's Sessions</p>
-                </div>
-                <p className="text-4xl font-black text-slate-800 mt-1 mb-4">{totalSessions}</p>
-                {/* Mini bar chart visualization */}
-                <div className="flex items-end gap-2 h-16">
-                  {[focusStats.completed, focusStats.abandoned].map((val, i) => {
-                    const maxVal = Math.max(focusStats.completed, focusStats.abandoned, 1);
-                    const barH = Math.max(8, (val / maxVal) * 100);
-                    return (
-                      <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
-                        <div
-                          className={`w-full rounded-lg transition-all duration-700 ${i === 0 ? 'bg-gradient-to-t from-[#6b9e1f] to-[#c5df8b]' : 'bg-gradient-to-t from-red-400 to-red-200'}`}
-                          style={{ height: `${barH}%` }}
-                        ></div>
-                        <span className="text-[10px] font-bold text-slate-400">{i === 0 ? '✓' : '✗'}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="flex items-center justify-between mt-3 text-xs font-bold text-slate-400">
-                  <span>Completed</span>
-                  <span>Abandoned</span>
-                </div>
-              </div>
-
-              {/* Card 4: Mood Tracker — Donut + Count */}
-              <div className="bg-white/50 backdrop-blur-xl border border-white/60 p-6 rounded-[28px] shadow-[0_8px_30px_rgba(0,0,0,0.04)] group hover:shadow-xl transition-all relative overflow-hidden">
-                <div className="absolute -bottom-8 -right-8 w-24 h-24 bg-orange-100/40 rounded-full blur-2xl"></div>
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Mood Entries</p>
-                  <div className="w-8 h-8 rounded-full bg-orange-50 flex items-center justify-center">
-                    <TrendingUp className="text-orange-500" size={16} />
-                  </div>
-                </div>
-                <div className="flex items-center gap-5 mt-3">
-                  <svg width="80" height="80" viewBox="0 0 100 100" className="drop-shadow-sm -rotate-90 shrink-0">
-                    <circle cx="50" cy="50" r={donutRadius} fill="none" stroke="#fde8d0" strokeWidth="10" opacity="0.6" />
-                    <circle
-                      cx="50" cy="50" r={donutRadius} fill="none"
-                      stroke="url(#orangeGrad)" strokeWidth="10" strokeLinecap="round"
-                      strokeDasharray={donutCircumference}
-                      strokeDashoffset={donutCircumference - (donutCircumference * moodProgress / 100)}
-                      className="transition-all duration-1000"
-                    />
-                    <defs>
-                      <linearGradient id="orangeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#fb923c" />
-                        <stop offset="100%" stopColor="#f97316" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  <div>
-                    <p className="text-3xl font-black text-slate-800">{moodCount}</p>
-                    <p className="text-xs text-slate-400 font-medium">of {moodGoal} this month</p>
-                    <p className="text-xs font-bold text-orange-500 mt-1">{moodProgress}% tracked</p>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-          );
-        })()}
-
-        {/* Feature Navigation Cards */}
-        <div className="mb-6">
-          <h2 className="text-2xl font-extrabold text-slate-800 mb-6">Quick Access</h2>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-          {featureCards.map((card, i) => (
-            <div
-              key={card.label}
-              onClick={() => nav(card.route)}
-              className="bg-white/50 backdrop-blur-xl border border-white/60 rounded-[28px] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] cursor-pointer group hover:shadow-xl hover:-translate-y-1 transition-all duration-300 relative overflow-hidden"
-            >
-              {/* Subtle gradient accent */}
-              <div className={`absolute -top-10 -right-10 w-32 h-32 bg-gradient-to-br ${card.color} rounded-full opacity-30 blur-2xl group-hover:opacity-50 transition-opacity`}></div>
-
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-5">
-                  <div className="w-14 h-14 bg-[#f0f8e3] rounded-2xl flex items-center justify-center shadow-sm border border-white/80 group-hover:scale-110 transition-transform">
-                    <img src={card.icon} alt={card.label} className="w-8 h-8 object-contain" />
-                  </div>
-                  <ArrowRight size={20} className="text-slate-300 group-hover:text-[#a4cc49] group-hover:translate-x-1 transition-all" />
-                </div>
-                <h3 className="text-xl font-black text-slate-800 mb-1">{card.label}</h3>
-                <p className="text-sm text-slate-400 font-medium">{card.description}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Motivational Footer Card */}
-        <div className="mt-10 md:mt-14 bg-gradient-to-br from-[#c5df8b] to-[#a4cc49] p-8 sm:p-10 rounded-[40px] shadow-[0_10px_40px_rgba(164,204,73,0.3)] text-white relative overflow-hidden">
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/20 rounded-full blur-2xl"></div>
-          <div className="absolute bottom-0 left-10 w-32 h-32 bg-white/10 rounded-full blur-xl"></div>
-          <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div>
-              <h3 className="text-2xl sm:text-3xl font-black mb-2">Keep showing up. 🌱</h3>
-              <p className="text-white/80 font-medium text-base sm:text-lg max-w-lg">
-                Small daily improvements compound into incredible results. Track your mood, stay focused, and keep building the life you want.
-              </p>
-            </div>
-            <button
-              onClick={() => nav("/focus")}
-              className="bg-white/20 hover:bg-white/30 backdrop-blur-md text-white font-bold px-8 py-4 rounded-2xl border border-white/30 shadow-sm transition-all shrink-0 flex items-center gap-2 hover:-translate-y-0.5"
-            >
-              Start Focusing <ArrowRight size={20} />
+          <div className="flex items-center gap-2">
+            <button className="w-10 h-10 bg-white/50 backdrop-blur-xl border border-white/50 rounded-full flex items-center justify-center shadow-sm hover:bg-white transition-all">
+              <Bell size={18} className="text-slate-500" />
+            </button>
+            <button onClick={() => nav("/profile")} className="w-10 h-10 bg-white/50 backdrop-blur-xl border border-white/50 rounded-full flex items-center justify-center shadow-sm hover:bg-white transition-all">
+              <Settings size={18} className="text-slate-500" />
+            </button>
+            <button onClick={() => nav("/profile")} className="w-10 h-10 bg-[#c5df8b] rounded-full flex items-center justify-center shadow-sm hover:bg-[#b4d455] transition-all">
+              <span className="text-white font-bold text-sm">{userName.charAt(0).toUpperCase()}</span>
             </button>
           </div>
         </div>
+      </header>
 
-      </div>
+      <main className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 mt-8 pb-6">
 
-      {/* ─── Footer Branding ─── */}
+        <div className="mb-10">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-800 leading-tight">
+            {getGreeting()}, <span className="italic" style={{ fontFamily: "Georgia, serif", color: "#36510aff"  }}>{userName}</span> <span className="text-2xl"></span>
+          </h1>
+          <p className="text-slate-500 mt-2 text-base font-medium max-w-lg">{subtitles[0]}</p>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-10">
+          <StatCard
+            label="Success Rate"
+            value={`${successRate}%`}
+            sub={goals.length === 0 ? "No goals met yet" : `${completedGoals} of ${goals.length} goals`}
+            icon={null}
+            type="donut"
+            donutPercent={successRate}
+          />
+          <StatCard
+            label="Focus Time"
+            value={`${totalFocusMinutes}m`}
+            sub="Start your first session"
+            icon="🔵"
+            type="highlight"
+            highlighted
+          />
+          <StatCard
+            label="Today's Sessions"
+            value={todaySessions}
+            sub="Completed"
+            icon="≡"
+            type="plain"
+          />
+          <StatCard
+            label="Mood Entries"
+            value=""
+            sub={todayMoodEntries.length >= 4 ? "Almost half-way there" : `${todayMoodEntries.length} entries today`}
+            icon="😊"
+            type="mood-bar"
+            moodCount={todayMoodEntries.length}
+          />
+        </div>
+
+        <div className="mb-10">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
+            <div>
+              <span className="inline-block px-3 py-1 bg-[#e2f4c6] text-[#5c8a1a] text-xs font-bold rounded-full uppercase tracking-wider mb-2">Consistent Growth</span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800">Weekly Equilibrium</h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <button className="px-4 py-2 text-sm font-semibold text-slate-600 bg-white/60 backdrop-blur-md border border-white/60 rounded-xl hover:bg-white transition-all shadow-sm">Export PDF</button>
+              <button className="px-4 py-2 text-sm font-bold text-white bg-[#3d5a0f] rounded-xl hover:bg-[#2d4408] transition-all shadow-sm">Share Journey</button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-white/50 backdrop-blur-xl border border-white/50 rounded-[24px] p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-bold text-slate-800">Mood Distribution</h3>
+                <button className="w-8 h-8 rounded-full bg-white/80 flex items-center justify-center shadow-sm hover:bg-white transition-all">
+                  <Settings size={14} className="text-slate-400" />
+                </button>
+              </div>
+              <div className="flex flex-col items-center">
+                <MultiDonutChart segments={moodGroups.segments} centerPercent={moodGroups.positivePercent} />
+                <div className="flex items-center gap-4 mt-5 flex-wrap justify-center">
+                  <Legend color="#6b9e1f" label="Positive" />
+                  <Legend color="#e07460" label="Negative" />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white/50 backdrop-blur-xl border border-white/50 rounded-[24px] p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-2">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-800">Focus Hours</h3>
+                  <p className="text-xs text-slate-400 font-medium">Deep work activity per day</p>
+                </div>
+                <span className="text-xs font-bold text-[#3d5a0f] bg-[#e2f4c6] px-3 py-1 rounded-full uppercase tracking-wider">This Week</span>
+              </div>
+              <div className="flex items-end justify-between gap-2 mt-6" style={{ height: 160 }}>
+                {weeklyFocusData.map((d, i) => (
+                  <div key={d.day} className="flex flex-col items-center flex-1 gap-1">
+                    <div
+                      className="w-full rounded-xl transition-all duration-500"
+                      style={{
+                        height: `${Math.max((d.hours / maxFocusHours) * 130, 8)}px`,
+                        background: d.hours > 0
+                          ? "linear-gradient(180deg, #3d5a0f 0%, #6b9e1f 100%)"
+                          : "rgba(200,220,170,0.3)",
+                        minWidth: 20,
+                        maxWidth: 36,
+                        margin: "0 auto",
+                        borderRadius: 8,
+                      }}
+                    />
+                    <span className="text-[10px] font-bold text-slate-400 uppercase mt-1">{d.day}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mb-10">
+          <h2 className="text-xl font-bold text-slate-800 mb-4">Quick Access</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {quickAccess.map((item) => (
+              <button
+                key={item.label}
+                onClick={() => nav(item.to)}
+                className="group bg-white/50 backdrop-blur-xl border border-white/50 rounded-2xl p-4 flex items-center gap-3 shadow-sm hover:bg-white hover:shadow-md transition-all text-left"
+              >
+                <span className="w-9 h-9 rounded-full flex items-center justify-center text-lg" style={{ background: `${item.color}20` }}>
+                  {item.icon}
+                </span>
+                <span className="text-sm font-bold text-slate-700 flex-1">{item.label}</span>
+                <ArrowRight size={16} className="text-slate-300 group-hover:text-slate-500 group-hover:translate-x-0.5 transition-all" />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div
+          className="rounded-[28px] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md"
+          style={{
+            background: "linear-gradient(135deg, #d4e8a0 0%, #c0dc70 40%, #a8cf50 100%)",
+          }}
+        >
+          <div>
+            <p className="text-xs font-bold text-[#3d5a0f]/70 uppercase tracking-widest mb-1">Keep showing up 🌿</p>
+            <h3 className="text-xl sm:text-2xl font-extrabold text-[#2d4408] leading-snug max-w-md">
+              Consistency is the secret<br />ingredient to your success.
+            </h3>
+          </div>
+          <button
+            onClick={() => nav("/focus")}
+            className="px-6 py-3 bg-[#3d5a0f] text-white font-bold rounded-full shadow-lg hover:bg-[#2d4408] transition-all whitespace-nowrap text-sm"
+          >
+            Start Focusing
+          </button>
+        </div>
+
+        <div className="flex items-center justify-center gap-6 mt-12 mb-2">
+          <a href="#" className="text-sm text-[#6b9e1f] font-medium hover:underline">Privacy</a>
+          <a href="#" className="text-sm text-[#6b9e1f] font-medium hover:underline">Terms</a>
+          <a href="#" className="text-sm text-[#6b9e1f] font-medium hover:underline">Support</a>
+        </div>
+
+      </main>
+
       <FooterBranding />
     </div>
   );
 }
 
-/* ─── Footer Branding Component with scroll-triggered rise animation ─── */
+
+function StatCard({ label, value, sub, icon, type, donutPercent, highlighted, moodCount }) {
+  return (
+    <div
+      className={`rounded-[20px] p-4 sm:p-5 flex flex-col justify-between shadow-sm border transition-all ${
+        highlighted
+          ? "bg-[#c5df8b] border-[#b4d455]/60 text-white"
+          : "bg-white/50 backdrop-blur-xl border-white/50"
+      }`}
+      style={{ minHeight: 140 }}
+    >
+      <div className="flex items-center justify-between mb-3">
+        <span className={`text-xs font-bold ${highlighted ? "text-white/90" : "text-slate-500"}`}>
+          {label}
+        </span>
+        {icon && <span className="text-base">{icon}</span>}
+      </div>
+
+      {type === "donut" && (
+        <div className="flex flex-col items-start">
+          <MiniDonut percent={donutPercent || 0} size={48} />
+          <span className="text-xs text-slate-400 mt-2 font-medium">{sub}</span>
+        </div>
+      )}
+
+      {type === "highlight" && (
+        <div>
+          <span className={`text-3xl sm:text-4xl font-black ${highlighted ? "text-white" : "text-slate-800"}`}>{value}</span>
+          <p className={`text-xs mt-1 font-medium ${highlighted ? "text-white/80" : "text-slate-400"}`}>{sub}</p>
+        </div>
+      )}
+
+      {type === "plain" && (
+        <div>
+          <span className="text-3xl sm:text-4xl font-black text-slate-800">{value}</span>
+          <p className="text-xs mt-1 text-slate-400 font-medium">{sub}</p>
+        </div>
+      )}
+
+      {type === "mood-bar" && (
+        <div>
+          <div className="flex items-center gap-1 mt-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-3 flex-1 rounded-full transition-all duration-500"
+                style={{
+                  background: i < (moodCount || 0)
+                    ? i < 2 ? "#e74c3c" : "#f39c12"
+                    : "rgba(200,210,190,0.3)",
+                }}
+              />
+            ))}
+          </div>
+          <p className="text-xs mt-2 text-slate-400 font-medium">{sub}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+function MiniDonut({ percent, size = 48 }) {
+  const r = (size - 8) / 2;
+  const circ = 2 * Math.PI * r;
+  const offset = circ - (percent / 100) * circ;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(200,210,190,0.3)" strokeWidth={4} />
+      <circle
+        cx={size/2} cy={size/2} r={r}
+        fill="none" stroke="#6b9e1f" strokeWidth={4}
+        strokeDasharray={circ} strokeDashoffset={offset}
+        strokeLinecap="round"
+        transform={`rotate(-90 ${size/2} ${size/2})`}
+        style={{ transition: "stroke-dashoffset 1s ease" }}
+      />
+      <text x={size/2} y={size/2 + 4} textAnchor="middle" fontSize={12} fontWeight="800" fill="#3d5a0f">
+        {percent}%
+      </text>
+    </svg>
+  );
+}
+
+
+function MultiDonutChart({ segments, centerPercent }) {
+  const size = 180;
+  const stroke = 22;
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const total = segments.reduce((a, s) => a + s.count, 0);
+
+  let accumulated = 0;
+  const arcs = segments
+    .filter((s) => s.count > 0)
+    .map((s) => {
+      const frac = total > 0 ? s.count / total : 0;
+      const dashLen = frac * circ;
+      const gap = circ - dashLen;
+      const rotation = -90 + (accumulated / total) * 360;
+      accumulated += s.count;
+      return { ...s, dashLen, gap, rotation };
+    });
+
+  return (
+    <div className="relative">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(200,210,190,0.25)" strokeWidth={stroke} />
+        {arcs.map((arc) => (
+          <circle
+            key={arc.id}
+            cx={size/2} cy={size/2} r={r}
+            fill="none"
+            stroke={arc.color}
+            strokeWidth={stroke}
+            strokeDasharray={`${arc.dashLen} ${arc.gap}`}
+            strokeLinecap="butt"
+            transform={`rotate(${arc.rotation} ${size/2} ${size/2})`}
+            style={{ transition: "stroke-dasharray 1.2s ease, transform 1.2s ease" }}
+          />
+        ))}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-3xl font-black text-slate-800">{centerPercent}%</span>
+        <span className="text-xs font-semibold text-slate-400">Positive</span>
+      </div>
+    </div>
+  );
+}
+
+
+function Legend({ color, label }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className="w-2.5 h-2.5 rounded-full" style={{ background: color }} />
+      <span className="text-xs font-semibold text-slate-500">{label}</span>
+    </div>
+  );
+}
+
+
 function FooterBranding() {
   const footerRef = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -329,14 +494,11 @@ function FooterBranding() {
   }, []);
 
   return (
-    <div ref={footerRef} className="relative z-10 mt-16">
-      {/* Themed footer area */}
+    <div ref={footerRef} className="relative z-10 mt-4">
       <div className="relative overflow-hidden pt-10 pb-12 bg-gradient-to-b from-transparent via-[#d6e8b0]/30 to-[#c5df8b]/25">
-        {/* Subtle glow accents */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-48 bg-[#b4d455]/10 rounded-full blur-[120px] pointer-events-none"></div>
         <div className="absolute bottom-0 right-1/4 w-60 h-60 bg-[#a4cc49]/8 rounded-full blur-[80px] pointer-events-none"></div>
 
-        {/* Giant "humanOS" text — slow rise animation */}
         <div className="relative flex items-center justify-center overflow-hidden select-none" style={{ height: '180px' }}>
           <span
             style={{
@@ -357,7 +519,6 @@ function FooterBranding() {
             humanOS
           </span>
 
-          {/* Bottom 30% blur/fade mask */}
           <div
             className="absolute bottom-0 left-0 w-full pointer-events-none"
             style={{
@@ -369,6 +530,10 @@ function FooterBranding() {
               background: 'linear-gradient(to bottom, transparent 0%, rgba(228,241,205,0.6) 40%, rgba(228,241,205,0.95) 100%)',
             }}
           />
+        </div>
+
+        <div className="text-center mt-4">
+          <span className="text-xs font-medium text-slate-400">humanOS © {new Date().getFullYear()}</span>
         </div>
       </div>
     </div>
