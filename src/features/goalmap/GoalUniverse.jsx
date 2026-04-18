@@ -1,3 +1,4 @@
+import { apiFetch } from "../../utils/api";
 import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import SpaceScene from './SpaceScene';
@@ -13,7 +14,7 @@ export default function GoalUniverse() {
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    fetch(`${API}?category=yearly&parentId=null`, { headers: { "Authorization": `Bearer ${token}` } })
+    apiFetch(`${API}?category=yearly&parentId=null`, { headers: { "Authorization": `Bearer ${token}` } })
       .then(r => r.json())
       .then(data => {
         setYearlyGoals(Array.isArray(data) ? data : []);
@@ -24,7 +25,7 @@ export default function GoalUniverse() {
   const handleAddYearly = async (title) => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(API, {
+      const res = await apiFetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ title, category: 'yearly', parentId: null }),

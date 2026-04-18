@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { GoogleLogin } from "@react-oauth/google";
+import { useGoogleLogin } from "@react-oauth/google";
 import loginImage from "../assets/loginimg.png";
 import googlepng from "../assets/google.png";
 
@@ -8,7 +8,45 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  
+  // Forgot password states
+  const [view, setView] = useState("login"); // 'login' | 'forgot' | 'verifyForgot'
+  const [otp, setOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  
   const nav = useNavigate();
+
+  const googleLogin = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      setLoading(true);
+      try {
+        const res = await fetch(
+          "http://localhost:5000/api/auth/google",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token: tokenResponse.access_token,
+              type: "access_token"
+            }),
+          }
+        );
+
+        const data = await res.json();
+        
+        if (data.token) {
+          localStorage.setItem("token", data.token);
+          nav("/dashboard");
+        } else {
+          alert(data.error || data.msg || "Google login failed");
+        }
+      } catch (e) {
+        alert("Google login failed: " + e.message);
+      }
+      setLoading(false);
+    },
+    onError: () => console.log("Google Login Failed")
+  });
 
   const login = async () => {
     try {
@@ -20,11 +58,17 @@ export default function Login() {
 
       const data = await res.json();
 
+      if (res.status === 403 && data.requireVerification) {
+        alert(data.error);
+        nav("/signup"); // Or optionally add a direct verify view here
+        return;
+      }
+
       if (data.token) {
         localStorage.setItem("token", data.token);
         nav("/dashboard");
       } else {
-        alert(data.msg || "Login failed");
+        alert(data.error || data.msg || "Login failed");
       }
     } catch (e) {
       alert("Server error ");
@@ -32,6 +76,51 @@ export default function Login() {
       setLoading(false);
     }
   };
+
+  const handleForgotPassword = async () => {
+    if (!email) return alert("Please enter your email first.");
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setView("verifyForgot");
+      } else {
+        alert(data.error || "Failed to send reset email");
+      }
+    } catch (error) {
+      alert("Server error.");
+    }
+    setLoading(false);
+  };
+
+  const resetPassword = async () => {
+    if (!otp || !newPassword) return alert("Fill all fields.");
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, otp, newPassword }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert("Password reset successful! Please log in.");
+        setView("login");
+        setPassword("");
+        setOtp("");
+      } else {
+        alert(data.error || "Failed to reset password.");
+      }
+    } catch (error) {
+      alert("Server error.");
+    }
+    setLoading(false);
+  }
 
   return (
     <div
@@ -43,85 +132,130 @@ export default function Login() {
         backgroundRepeat: "no-repeat",
       }}
     >
-      <div className="bg-white/5 backdrop-blur-xl p-8 absolute right-20 rounded-2xl border border-white/10 w-4/2">
-        <h1 className="text-2xl mb-10 text-center">Hi! Human.</h1>
+      <div className="bg-white/5 backdrop-blur-xl p-8 absolute right-20 rounded-2xl border border-white/10 w-1/4 min-w-[320px]">
+        {view === "login" && (
+          <>
+            <h1 className="text-2xl mb-10 text-center font-bold">Hi! Human.</h1>
 
-        <input
-          placeholder="Email"
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full h-14 p-2 mb-5 bg-black/0 border-white/20 border rounded-lg"
-        />
-
-        <input
-          type="password"
-          placeholder="Password"
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full h-14 p-2 mb-5 bg-black/0 border-white/20 border rounded-lg"
-        />
-
-        <button
-          onClick={login}
-          disabled={loading}
-          className="w-full h-14 bg-[#07323C] py-2 rounded-lg font-bold hover:bg-[#0a4754] transition"
-        >
-          {loading ? "Logging in..." : "Login"}
-        </button>
-        <p className="mt-4 text-sm text-center">
-          No account?{" "}
-          <span
-            className="text-blue-400 cursor-pointer"
-            onClick={() => nav("/signup")}
-          >
-            Sign up
-          </span>
-        </p>
-        <div className="flex items-center gap-3 my-6">
-          <div className="flex-1 h-[1px] bg-white/20"></div>
-          <p className="text-white/60 text-sm whitespace-nowrap">
-            Or sign in with
-          </p>
-          <div className="flex-1 h-[1px] bg-white/20"></div>
-        </div>
-
-        <div className="w-full flex justify-center items-center content-center">
-          <div className="w-full border border-white/20 rounded-lg h-12 flex items-center justify-center bg-white/5 hover:bg-white/10 transition relative overflow-hidden content-center">
-            <img
-              src={googlepng}
-              alt="google"
-              className="w-5 h-5 mr-3"
+            <input
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full h-14 p-2 mb-5 bg-black/0 border-white/20 border rounded-lg focus:outline-none focus:border-[#0a4754]"
             />
-            <span className="text-white/80 font-medium">Google</span>
 
-            <div className="absolute opacity-0 w-200 h-full">
-              <GoogleLogin
-                onSuccess={async (credentialResponse) => {
-                  setLoading(true);
-                  try {
-                    const res = await fetch(
-                      "http://localhost:5000/api/auth/google",
-                      {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          token: credentialResponse.credential,
-                        }),
-                      }
-                    );
+            <input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full h-14 p-2 mb-2 bg-black/0 border-white/20 border rounded-lg focus:outline-none focus:border-[#0a4754]"
+            />
+            
+           {/* <div className="flex justify-end mb-5">
+               <span className="text-xs text-blue-400 cursor-pointer hover:underline" onClick={() => setView("forgot")}>
+                 Forgot password?
+               </span>
+            </div> */}
 
-                    const data = await res.json();
-                    localStorage.setItem("token", data.token);
-                    nav("/dashboard");
-                  } catch (e) {
-                    alert("Google login failed");
-                  }
-                  setLoading(false);
-                }}
-                onError={() => console.log("Google Login Failed")}
-              />
+            <button
+              onClick={login}
+              disabled={loading}
+              className="w-full h-14 bg-[#07323C] py-2 rounded-lg font-bold hover:bg-[#0a4754] transition"
+            >
+              {loading ? "Logging in..." : "Login"}
+            </button>
+            <p className="mt-4 text-sm text-center">
+              No account?{" "}
+              <span
+                className="text-blue-400 cursor-pointer hover:underline"
+                onClick={() => nav("/signup")}
+              >
+                Sign up
+              </span>
+            </p>
+            <div className="flex items-center gap-3 my-6">
+              <div className="flex-1 h-[1px] bg-white/20"></div>
+              <p className="text-white/60 text-sm whitespace-nowrap">
+                Or sign in with
+              </p>
+              <div className="flex-1 h-[1px] bg-white/20"></div>
             </div>
 
-          </div>
-        </div>
+            <div className="w-full flex justify-center items-center content-center relative mt-6">
+              <div onClick={() => googleLogin()} className="w-full border border-white/20 rounded-lg h-12 flex items-center justify-center bg-white/5 hover:bg-white/10 transition relative overflow-hidden cursor-pointer">
+                <img
+                  src={googlepng}
+                  alt="google"
+                  className="w-5 h-5 mr-3 pointer-events-none"
+                />
+                <span className="text-white/80 font-medium pointer-events-none">Google</span>
+              </div>
+            </div>
+          </>
+        )}
+
+        {view === "forgot" && (
+          <>
+            <h1 className="text-2xl mb-2 text-center font-bold">Reset Password</h1>
+            <p className="text-sm text-center text-white/70 mb-6">Enter your email to receive a recovery code.</p>
+
+            <input
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full h-14 p-2 mb-6 bg-black/0 border-white/20 border rounded-lg focus:outline-none focus:border-[#0a4754]"
+            />
+
+            <button
+              onClick={handleForgotPassword}
+              disabled={loading}
+              className="w-full h-14 bg-[#07323C] py-2 rounded-lg font-bold hover:bg-[#0a4754] transition disabled:opacity-50"
+            >
+              {loading ? "Sending..." : "Send OTP"}
+            </button>
+
+            <div className="mt-4 text-center">
+              <span className="text-sm text-blue-400 cursor-pointer hover:underline" onClick={() => setView("login")}>Back to Login</span>
+            </div>
+          </>
+        )}
+
+        {view === "verifyForgot" && (
+           <>
+            <h1 className="text-2xl mb-2 text-center font-bold">New Password</h1>
+            <p className="text-sm text-center text-white/70 mb-6">We've sent a code to {email}</p>
+
+            <input
+              placeholder="6-digit OTP"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value)}
+              maxLength={6}
+              className="w-full h-14 p-2 mb-4 bg-black/0 border-white/20 border rounded-lg text-center tracking-widest text-xl focus:outline-none focus:border-[#0a4754]"
+            />
+
+            <input
+              type="password"
+              placeholder="New Password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="w-full h-14 p-2 mb-6 bg-black/0 border-white/20 border rounded-lg focus:outline-none focus:border-[#0a4754]"
+            />
+
+            <button
+              onClick={resetPassword}
+              disabled={loading}
+              className="w-full h-14 bg-[#07323C] py-2 rounded-lg font-bold hover:bg-[#0a4754] transition disabled:opacity-50"
+            >
+              {loading ? "Resetting..." : "Reset Password"}
+            </button>
+
+            <div className="flex justify-between items-center mt-4 text-sm text-blue-400">
+              <span className="cursor-pointer hover:underline" onClick={() => setView("login")}>Cancel</span>
+              <span className="cursor-pointer hover:underline" onClick={handleForgotPassword}>Resend Code</span>
+            </div>
+           </>
+        )}
       </div>
     </div>
   );

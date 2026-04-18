@@ -1,3 +1,4 @@
+import { apiFetch } from "../../utils/api";
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ComposableMap, Geographies, Geography, ZoomableGroup, Marker } from 'react-simple-maps';
 import { WORLD_TOPO_URL, TARGET_COUNTRIES } from './MapShapes';
@@ -122,7 +123,7 @@ function GlobalMapView({ quarterlyGoals, onSelectCountry, onAddQuarterly }) {
   const [geoData, setGeoData] = useState(null);
 
   useEffect(() => {
-    fetch(WORLD_TOPO_URL)
+    apiFetch(WORLD_TOPO_URL)
       .then(r => r.json())
       .then(setGeoData)
       .catch(console.error);
@@ -257,7 +258,7 @@ function StateMapView({ parentCountryProps, weeklyGoals, onAddWeekly }) {
     
     // Fetch appropriate geojson/topojson
     const url = targetConfig.stateMapUrl || targetConfig.geoJsonUrl;
-    fetch(url).then(r => r.json())
+    apiFetch(url).then(r => r.json())
       .then(data => {
         let geoFeature;
         if (data.type === "Topology") {
@@ -438,7 +439,7 @@ export default function WorldMap({ yearlyGoal, onBack }) {
   useEffect(() => {
     if (!yearlyGoal) return;
     const token = localStorage.getItem("token");
-    fetch(`${API}?category=quarterly&parentId=${yearlyGoal._id}`, { headers: { "Authorization": `Bearer ${token}` } })
+    apiFetch(`${API}?category=quarterly&parentId=${yearlyGoal._id}`, { headers: { "Authorization": `Bearer ${token}` } })
       .then(r => r.json()).then(setQuarterlyGoals).catch(() => {});
   }, [yearlyGoal]);
 
@@ -450,14 +451,14 @@ export default function WorldMap({ yearlyGoal, onBack }) {
     if (!qGoal) return;
 
     const token = localStorage.getItem("token");
-    fetch(`${API}?category=weekly&parentId=${qGoal._id}`, { headers: { "Authorization": `Bearer ${token}` } })
+    apiFetch(`${API}?category=weekly&parentId=${qGoal._id}`, { headers: { "Authorization": `Bearer ${token}` } })
       .then(r => r.json()).then(setWeeklyGoals).catch(() => {});
   }, [selectedCountryCode, quarterlyGoals]);
 
   const handleAddQuarterly = async (title, countryIdStr) => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(API, {
+      const res = await apiFetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({
@@ -479,7 +480,7 @@ export default function WorldMap({ yearlyGoal, onBack }) {
     if (!qGoal) return;
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(API, {
+      const res = await apiFetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({

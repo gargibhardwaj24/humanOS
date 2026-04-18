@@ -1,5 +1,5 @@
+import { apiFetch } from "../../utils/api";
 import { useState, useEffect } from 'react';
-
 
 const processHeatmapData = (sessions) => {
   const dateCounts = {};
@@ -18,8 +18,8 @@ const processHeatmapData = (sessions) => {
   const now = new Date();
   const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-  for (let i = 0; i < 365; i++) {
-    const d = new Date(todayDate.getTime() - (365 - i - 1) * 86400000);
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(todayDate.getTime() - (30 - i - 1) * 86400000);
     const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const count = dateCounts[dateKey] || 0;
     data.push({ date: d, count });
@@ -35,7 +35,7 @@ export default function ActivityGraph({ heatmapTrigger }) {
     const fetchActivities = async () => {
       try {
         const token = localStorage.getItem("token");
-        const response = await fetch("http://localhost:5000/api/focus", {
+        const response = await apiFetch("http://localhost:5000/api/focus", {
           headers: { "Authorization": `Bearer ${token}` }
         });
         if (response.ok) {
@@ -52,83 +52,34 @@ export default function ActivityGraph({ heatmapTrigger }) {
   }, [heatmapTrigger]);
   
   const getColor = (count) => {
-    if (count === 0) return 'bg-slate-100/60';
-    if (count === 1) return 'bg-[#d2eba1]';
-    if (count === 2) return 'bg-[#b4d455]';
-    if (count === 3) return 'bg-[#8fa747]';
-    return 'bg-[#4f611f]';
+    if (count === 0) return 'bg-[#dbebd5] opacity-60 border border-[#cbe4c0]'; // Very pale
+    if (count === 1) return 'bg-[#b6f06a] border border-[#a0da5a]'; // Bright lime green
+    if (count === 2) return 'bg-[#89d64b] border border-[#76c23d]'; // Mid lime green
+    if (count === 3) return 'bg-[#4f801e] border border-[#3e6815]'; // Dark green
+    return 'bg-[#295a21] border border-[#1b4315]'; // Very dark green
   };
 
-
-  const weeks = [];
-  for (let i = 0; i < data.length; i += 7) {
-    weeks.push(data.slice(i, i + 7));
-  }
-
-
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  
-
-  const monthLabels = weeks.map((week) => {
-    const firstDay = week[0].date;
-
-    if (firstDay.getDate() <= 7) {
-      return months[firstDay.getMonth()];
-    }
-    return null;
-  });
-
   return (
-    <div className="w-full mt-10 md:mt-12 mb-20">
-      <div className="bg-white/40 backdrop-blur-xl border border-white/60 p-6 sm:p-8 rounded-[32px] sm:rounded-[40px] shadow-[0_8px_30px_rgba(0,0,0,0.04)] overflow-hidden">
-        
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
-            {total} <span className="text-slate-500 font-bold ml-1 text-base sm:text-xl relative -top-[2px]">sessions logged in the past one year</span>
+    <div className="w-full">
+      <div className="bg-[#eaf5e1] p-6 sm:p-8 rounded-[40px] shadow-sm max-w-5xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <h3 className="text-[#3c6e25] font-bold text-lg tracking-tight">
+            Concentration Rhythm
           </h3>
-          <div className="text-xs sm:text-sm font-bold text-slate-400 flex items-center gap-2 sm:gap-3 bg-white/40 px-3 py-1.5 rounded-xl border border-white/60 shadow-sm shrink-0">
-            <span>Less</span>
-            <div className="flex gap-1 sm:gap-1.5">
-              <div className="w-3.5 h-3.5 rounded-sm bg-slate-100/60 border border-black/5"></div>
-              <div className="w-3.5 h-3.5 rounded-sm bg-[#d2eba1]"></div>
-              <div className="w-3.5 h-3.5 rounded-sm bg-[#b4d455]"></div>
-              <div className="w-3.5 h-3.5 rounded-sm bg-[#8fa747]"></div>
-              <div className="w-3.5 h-3.5 rounded-sm bg-[#4f611f]"></div>
-            </div>
-            <span>More</span>
-          </div>
+          <span className="text-[#849a7a] font-semibold text-xs uppercase tracking-wider">
+            Last 30 Days
+          </span>
         </div>
 
-
-        <div className="overflow-x-auto pb-4 scrollbar-themed w-full cursor-grab active:cursor-grabbing">
-          <div className="flex flex-col gap-2 min-w-max">
-
-            <div className="flex gap-1.5">
-              {weeks.map((week, wIdx) => (
-                <div key={wIdx} className="flex flex-col gap-1.5">
-                  {week.map((day, dIdx) => (
-                    <div 
-                      key={dIdx} 
-                      className={`w-4 h-4 rounded-sm ${getColor(day.count)} transition-all hover:scale-125 hover:shadow-md cursor-pointer`}
-                      title={`${day.count} sessions on ${day.date.toDateString()}`}
-                    ></div>
-                  ))}
-                </div>
-              ))}
-            </div>
-            
-
-            <div className="flex gap-1.5 mt-2 overflow-hidden h-6">
-               {monthLabels.map((label, i) => (
-                 <div key={i} className="w-4 shrink-0 text-xs font-bold text-slate-400">
-                    {label ? <span className="block w-10 relative -left-1">{label}</span> : null}
-                 </div>
-               ))}
-            </div>
-          </div>
+        <div className="flex flex-wrap gap-[10px] sm:gap-[12px] justify-center items-center px-4">
+          {data.map((day, dIdx) => (
+            <div 
+              key={dIdx} 
+              className={`w-7 h-7 sm:w-9 sm:h-9 rounded-full ${getColor(day.count)} transition-all hover:scale-110 shadow-sm cursor-pointer`}
+              title={`${day.count} sessions on ${day.date.toDateString()}`}
+            ></div>
+          ))}
         </div>
-
       </div>
     </div>
   );

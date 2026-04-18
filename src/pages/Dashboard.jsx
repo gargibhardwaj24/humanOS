@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/api";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, NavLink } from "react-router-dom";
 import { Bell, Settings, ArrowRight, Zap } from "lucide-react";
@@ -17,29 +18,36 @@ export default function Dashboard() {
   const [moodEntries, setMoodEntries] = useState([]);
   const [focusSessions, setFocusSessions] = useState([]);
   const [goals, setGoals] = useState([]);
+  const [dailyMoodGoal, setDailyMoodGoal] = useState(() => {
+    return parseInt(localStorage.getItem("dailyMoodGoal")) || 4;
+  });
+
+  useEffect(() => {
+    localStorage.setItem("dailyMoodGoal", dailyMoodGoal);
+  }, [dailyMoodGoal]);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) return;
     const headers = { Authorization: `Bearer ${token}` };
 
-    fetch(`${API_BASE}/profile`, { headers })
+    apiFetch(`${API_BASE}/profile`, { headers })
       .then((r) => r.json())
       .then((d) => { if (d.name) setUserName(d.name); })
       .catch(() => {});
 
     const now = new Date();
-    fetch(`${API_BASE}/entries?month=${now.getMonth() + 1}&year=${now.getFullYear()}`, { headers })
+    apiFetch(`${API_BASE}/entries?month=${now.getMonth() + 1}&year=${now.getFullYear()}`, { headers })
       .then((r) => r.json())
       .then((d) => setMoodEntries(Array.isArray(d) ? d : []))
       .catch(() => {});
 
-    fetch(`${API_BASE}/focus`, { headers })
+    apiFetch(`${API_BASE}/focus`, { headers })
       .then((r) => r.json())
       .then((d) => setFocusSessions(Array.isArray(d) ? d : []))
       .catch(() => {});
 
-    fetch(`${API_BASE}/goals?category=yearly&parentId=null`, { headers })
+    apiFetch(`${API_BASE}/goals?category=yearly&parentId=null`, { headers })
       .then((r) => r.json())
       .then((d) => setGoals(Array.isArray(d) ? d : []))
       .catch(() => {});
@@ -49,8 +57,8 @@ export default function Dashboard() {
 
   const totalFocusMinutes = useMemo(
     () => focusSessions
-      .filter((s) => s.status === "completed" && new Date(s.sessionDate).toDateString() === todayStr)
-      .reduce((a, s) => a + (s.duration || 0), 0),
+      .filter((s) => new Date(s.sessionDate).toDateString() === todayStr)
+      .reduce((a, s) => a + (s.actualDuration != null ? s.actualDuration : (s.duration || 0)), 0),
     [focusSessions, todayStr]
   );
 
@@ -93,21 +101,42 @@ export default function Dashboard() {
 
   const weeklyFocusData = useMemo(() => {
     const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-    const data = days.map((d) => ({ day: d, hours: 0 }));
+    const data = days.map((d) => ({ day: d, hours: 0, lastWeekHours: 0 }));
+
+    const now = new Date();
+    const currentDay = now.getDay();
+    const diffToMonday = currentDay === 0 ? 6 : currentDay - 1;
+    const weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - diffToMonday);
+    weekStart.setHours(0, 0, 0, 0);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 7);
+
+    const lastWeekStart = new Date(weekStart);
+    lastWeekStart.setDate(weekStart.getDate() - 7);
+    const lastWeekEnd = new Date(weekStart);
+
     focusSessions
-      .filter((s) => s.status === "completed")
       .forEach((s) => {
         const d = new Date(s.sessionDate || s.createdAt || s.date);
         if (isNaN(d.getTime())) return;
         const dayIdx = (d.getDay() + 6) % 7;
-        if (dayIdx >= 0 && dayIdx < 7 && data[dayIdx]) {
-          data[dayIdx].hours += (s.duration || 0) / 60;
+        const minutes = s.actualDuration != null ? s.actualDuration : (s.duration || 0);
+        
+        if (d >= weekStart && d < weekEnd) {
+          if (dayIdx >= 0 && dayIdx < 7 && data[dayIdx]) {
+            data[dayIdx].hours += minutes / 60;
+          }
+        } else if (d >= lastWeekStart && d < lastWeekEnd) {
+          if (dayIdx >= 0 && dayIdx < 7 && data[dayIdx]) {
+            data[dayIdx].lastWeekHours += minutes / 60;
+          }
         }
       });
     return data;
   }, [focusSessions]);
 
-  const maxFocusHours = Math.max(...weeklyFocusData.map((d) => d.hours), 1);
+  const maxFocusHours = Math.max(...weeklyFocusData.flatMap((d) => [d.hours, d.lastWeekHours]), 1);
 
   const moodProgressData = useMemo(() => {
     const total = moodEntries.length;
@@ -116,6 +145,11 @@ export default function Dashboard() {
     const filled = Math.min(todayMoodEntries.length, 4);
     return filled;
   }, [todayMoodEntries, moodEntries]);
+
+  const isWeekendReminder = useMemo(() => {
+    const day = new Date().getDay();
+    return day === 5 || day === 6 || day === 0; // 5=Friday, 6=Saturday, 0=Sunday
+  }, []);
 
   const navLinks = [
     { to: "/dashboard", label: "Home" },
@@ -217,10 +251,18 @@ export default function Dashboard() {
           <StatCard
             label="Mood Entries"
             value=""
-            sub={todayMoodEntries.length >= 4 ? "Almost half-way there" : `${todayMoodEntries.length} entries today`}
+            sub={
+              todayMoodEntries.length === 0 ? "No entries yet" :
+              todayMoodEntries.length < Math.floor(dailyMoodGoal / 2) ? "Just getting started" :
+              todayMoodEntries.length === Math.floor(dailyMoodGoal / 2) ? "Halfway there" :
+              todayMoodEntries.length < dailyMoodGoal ? "Almost there" :
+              "Daily goal reached!"
+            }
             icon="😊"
             type="mood-bar"
             moodCount={todayMoodEntries.length}
+            dailyGoal={dailyMoodGoal}
+            setDailyGoal={setDailyMoodGoal}
           />
         </div>
 
@@ -231,10 +273,25 @@ export default function Dashboard() {
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800">Weekly Equilibrium</h2>
             </div>
             <div className="flex items-center gap-2">
-              <button className="px-4 py-2 text-sm font-semibold text-slate-600 bg-white/60 backdrop-blur-md border border-white/60 rounded-xl hover:bg-white transition-all shadow-sm">Export PDF</button>
-              <button className="px-4 py-2 text-sm font-bold text-white bg-[#3d5a0f] rounded-xl hover:bg-[#2d4408] transition-all shadow-sm">Share Journey</button>
+              <button onClick={() => nav("/share")} className="px-4 py-2 text-sm font-semibold text-slate-600 bg-white/60 backdrop-blur-md border border-white/60 rounded-full hover:bg-white transition-all shadow-sm">Export PDF</button>
+              <button onClick={() => nav("/share")} className="px-4 py-2 text-sm font-bold text-white bg-[#3d5a0f] rounded-full hover:bg-[#2d4408] transition-all shadow-sm">Share Journey</button>
             </div>
           </div>
+
+          {isWeekendReminder && (
+            <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-[#e2f4c6]/80 to-[#d2eba1]/80 backdrop-blur-md border border-[#c5df8b]/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#3d5a0f]/10 flex items-center justify-center text-lg">✨</div>
+                <div>
+                  <h4 className="font-extrabold text-[#3d5a0f] text-sm">Time to Reflect & Share!</h4>
+                  <p className="text-xs font-semibold text-[#5c8a1a] mt-0.5">The week is wrapping up. Check your progress and share your journey.</p>
+                </div>
+              </div>
+              <button onClick={() => nav("/share")} className="whitespace-nowrap px-4 py-2 text-xs font-bold text-white bg-[#5c8a1a] rounded-full shadow-sm hover:bg-[#486b14] transition-all w-full sm:w-auto">
+                Share Progress
+              </button>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-white/50 backdrop-blur-xl border border-white/50 rounded-[24px] p-6 shadow-sm">
@@ -245,10 +302,13 @@ export default function Dashboard() {
                 </button>
               </div>
               <div className="flex flex-col items-center">
-                <MultiDonutChart segments={moodGroups.segments} centerPercent={moodGroups.positivePercent} />
+                <MultiDonutChart segments={moodGroups.segments} />
                 <div className="flex items-center gap-4 mt-5 flex-wrap justify-center">
-                  <Legend color="#6b9e1f" label="Positive" />
-                  <Legend color="#e07460" label="Negative" />
+                  {moodGroups.positivePercent >= 50 ? (
+                    <Legend color="#6b9e1f" label="Positive" />
+                  ) : (
+                    <Legend color="#e07460" label="Negative" />
+                  )}
                 </div>
               </div>
             </div>
@@ -257,29 +317,45 @@ export default function Dashboard() {
               <div className="flex items-center justify-between mb-2">
                 <div>
                   <h3 className="text-lg font-bold text-slate-800">Focus Hours</h3>
-                  <p className="text-xs text-slate-400 font-medium">Deep work activity per day</p>
+                  <p className="text-xs text-slate-400 font-medium mt-1">Deep work activity per day</p>
                 </div>
-                <span className="text-xs font-bold text-[#3d5a0f] bg-[#e2f4c6] px-3 py-1 rounded-full uppercase tracking-wider">This Week</span>
+                <span className="text-[10px] font-bold text-[#5c8a1a] bg-[#edf5e1] px-3 py-1.5 rounded-full uppercase tracking-widest">This Week</span>
               </div>
-              <div className="flex items-end justify-between gap-2 mt-6" style={{ height: 160 }}>
-                {weeklyFocusData.map((d, i) => (
-                  <div key={d.day} className="flex flex-col items-center flex-1 gap-1">
-                    <div
-                      className="w-full rounded-xl transition-all duration-500"
-                      style={{
-                        height: `${Math.max((d.hours / maxFocusHours) * 130, 8)}px`,
-                        background: d.hours > 0
-                          ? "linear-gradient(180deg, #3d5a0f 0%, #6b9e1f 100%)"
-                          : "rgba(200,220,170,0.3)",
-                        minWidth: 20,
-                        maxWidth: 36,
-                        margin: "0 auto",
-                        borderRadius: 8,
-                      }}
-                    />
-                    <span className="text-[10px] font-bold text-slate-400 uppercase mt-1">{d.day}</span>
-                  </div>
-                ))}
+              <div className="flex items-end justify-between mt-6" style={{ height: 160, gap: '2%' }}>
+                {weeklyFocusData.map((d, i) => {
+                  const isToday = new Date().getDay() === (i === 6 ? 0 : i + 1);
+                  return (
+                    <div key={d.day} className="flex flex-col items-center flex-1 gap-2">
+                      <div className="relative flex items-end justify-center w-full" style={{ height: 130 }}>
+                        <div
+                          title={`Last Week: ${Math.round(d.lastWeekHours * 10) / 10}h`}
+                          className="absolute bottom-0 rounded-t-full transition-all duration-500 z-10"
+                          style={{
+                            height: `${(d.lastWeekHours / maxFocusHours) * 130}px`,
+                            width: "100%",
+                            maxWidth: "40px",
+                            background: "#cbe0baff",
+                            minHeight: d.lastWeekHours > 0 ? "8px" : "0px",
+                          }}
+                        />
+                        <div
+                          title={`This Week: ${Math.round(d.hours * 10) / 10}h`}
+                          className="absolute bottom-0 rounded-t-full transition-all duration-500 z-20"
+                          style={{
+                            height: `${(d.hours / maxFocusHours) * 130}px`,
+                            width: "100%",
+                            maxWidth: "40px",
+                            background: "#3e620d",
+                            minHeight: d.hours > 0 ? "8px" : "0px",
+                          }}
+                        />
+                      </div>
+                      <span className={`text-[10px] font-bold uppercase transition-colors ${isToday ? "text-[#5c8a1a]" : "text-slate-400"}`}>
+                        {d.day}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -325,9 +401,9 @@ export default function Dashboard() {
         </div>
 
         <div className="flex items-center justify-center gap-6 mt-12 mb-2">
-          <a href="#" className="text-sm text-[#6b9e1f] font-medium hover:underline">Privacy</a>
-          <a href="#" className="text-sm text-[#6b9e1f] font-medium hover:underline">Terms</a>
-          <a href="#" className="text-sm text-[#6b9e1f] font-medium hover:underline">Support</a>
+          <NavLink to="/privacy" className="text-sm text-[#6b9e1f] font-medium hover:underline">Privacy</NavLink>
+          <NavLink to="/terms" className="text-sm text-[#6b9e1f] font-medium hover:underline">Terms</NavLink>
+          <NavLink to="/support" className="text-sm text-[#6b9e1f] font-medium hover:underline">Support</NavLink>
         </div>
 
       </main>
@@ -338,8 +414,12 @@ export default function Dashboard() {
 }
 
 
-function StatCard({ label, value, sub, icon, type, donutPercent, highlighted, moodCount }) {
+function StatCard({ label, value, sub, icon, type, donutPercent, highlighted, moodCount, dailyGoal, setDailyGoal }) {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [tempGoal, setTempGoal] = useState(dailyGoal || 4);
+
   return (
+    <>
     <div
       className={`rounded-[20px] p-4 sm:p-5 flex flex-col justify-between shadow-sm border transition-all ${
         highlighted
@@ -378,14 +458,26 @@ function StatCard({ label, value, sub, icon, type, donutPercent, highlighted, mo
 
       {type === "mood-bar" && (
         <div>
-          <div className="flex items-center gap-1 mt-2">
-            {[0, 1, 2, 3].map((i) => (
+          <div className="flex items-center justify-between mt-2 mb-1">
+            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Goal: {dailyGoal || 4}</span>
+            <button 
+              className="text-[10px] text-[#5c8a1a] hover:underline font-bold" 
+              onClick={() => {
+                setTempGoal(dailyGoal || 4);
+                setIsModalOpen(true);
+              }}
+            >
+              Edit
+            </button>
+          </div>
+          <div className="flex items-center gap-1">
+            {Array.from({ length: dailyGoal || 4 }).map((_, i) => (
               <div
                 key={i}
                 className="h-3 flex-1 rounded-full transition-all duration-500"
                 style={{
                   background: i < (moodCount || 0)
-                    ? i < 2 ? "#e74c3c" : "#f39c12"
+                    ? i < Math.ceil((dailyGoal || 4) / 2) ? "#e74c3c" : "#f39c12"
                     : "rgba(200,210,190,0.3)",
                 }}
               />
@@ -395,6 +487,48 @@ function StatCard({ label, value, sub, icon, type, donutPercent, highlighted, mo
         </div>
       )}
     </div>
+
+    {isModalOpen && (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="bg-white rounded-3xl p-6 w-full max-w-sm shadow-xl border border-white/50 animate-in zoom-in-95 duration-200">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-xl font-bold text-slate-800">Daily Mood Goal</h3>
+            <button 
+              onClick={() => setIsModalOpen(false)}
+              className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="mb-8">
+            <label className="block text-sm font-medium text-slate-500 mb-4 text-center">How many times do you ideally want to log your mood each day?</label>
+            <div className="flex items-center justify-center gap-6">
+              <button 
+                onClick={() => setTempGoal(Math.max(1, tempGoal - 1))}
+                className="w-12 h-12 rounded-2xl bg-[#edf5e1] text-[#3d5a0f] flex items-center justify-center text-2xl font-bold hover:bg-[#e2eccf] transition-all"
+              >-</button>
+              <div className="w-16 text-center text-5xl font-black text-slate-800 tracking-tight">
+                {tempGoal}
+              </div>
+              <button 
+                onClick={() => setTempGoal(Math.min(10, tempGoal + 1))}
+                className="w-12 h-12 rounded-2xl bg-[#edf5e1] text-[#3d5a0f] flex items-center justify-center text-2xl font-bold hover:bg-[#e2eccf] transition-all"
+              >+</button>
+            </div>
+          </div>
+          <button 
+            onClick={() => {
+              if (setDailyGoal) setDailyGoal(tempGoal);
+              setIsModalOpen(false);
+            }}
+            className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#3d5a0f] to-[#6b9e1f] text-white font-bold text-lg hover:shadow-lg hover:shadow-[#6b9e1f]/30 transition-all active:scale-[0.98]"
+          >
+            Save Goal
+          </button>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
 
@@ -422,7 +556,7 @@ function MiniDonut({ percent, size = 48 }) {
 }
 
 
-function MultiDonutChart({ segments, centerPercent }) {
+function MultiDonutChart({ segments }) {
   const size = 180;
   const stroke = 22;
   const r = (size - stroke) / 2;
@@ -441,27 +575,40 @@ function MultiDonutChart({ segments, centerPercent }) {
       return { ...s, dashLen, gap, rotation };
     });
 
+  const posSeg = segments.find((s) => s.id === "positive");
+  const negSeg = segments.find((s) => s.id === "negative");
+  const posPercent = posSeg ? posSeg.percent : 0;
+  const negPercent = negSeg ? negSeg.percent : 0;
+  
+  const isPositiveDominant = posPercent >= 50;
+  const displayPercent = isPositiveDominant ? posPercent : negPercent;
+  const displayLabel = isPositiveDominant ? "Positive" : "Negative";
+  const displayColor = isPositiveDominant ? "text-slate-800" : "text-[#e07460]";
+
   return (
     <div className="relative">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(200,210,190,0.25)" strokeWidth={stroke} />
-        {arcs.map((arc) => (
-          <circle
-            key={arc.id}
-            cx={size/2} cy={size/2} r={r}
-            fill="none"
-            stroke={arc.color}
-            strokeWidth={stroke}
-            strokeDasharray={`${arc.dashLen} ${arc.gap}`}
-            strokeLinecap="butt"
-            transform={`rotate(${arc.rotation} ${size/2} ${size/2})`}
-            style={{ transition: "stroke-dasharray 1.2s ease, transform 1.2s ease" }}
-          />
-        ))}
+        {arcs.map((arc) => {
+          const isHidden = (isPositiveDominant && arc.id === "negative") || (!isPositiveDominant && arc.id === "positive");
+          return (
+            <circle
+              key={arc.id}
+              cx={size/2} cy={size/2} r={r}
+              fill="none"
+              stroke={isHidden ? "transparent" : arc.color}
+              strokeWidth={stroke}
+              strokeDasharray={`${arc.dashLen} ${arc.gap}`}
+              strokeLinecap="butt"
+              transform={`rotate(${arc.rotation} ${size/2} ${size/2})`}
+              style={{ transition: "stroke 1.2s ease, stroke-dasharray 1.2s ease, transform 1.2s ease" }}
+            />
+          );
+        })}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-3xl font-black text-slate-800">{centerPercent}%</span>
-        <span className="text-xs font-semibold text-slate-400">Positive</span>
+        <span className={`text-3xl font-black ${displayColor}`}>{displayPercent}%</span>
+        <span className={`text-xs font-semibold mt-1 ${isPositiveDominant ? "text-slate-400" : "text-[#e07460]/80"}`}>{displayLabel}</span>
       </div>
     </div>
   );

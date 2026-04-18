@@ -14,9 +14,13 @@ const FocusSessionSchema = new mongoose.Schema({
     type: Number,
     required: true,
   },
+  actualDuration: {
+    type: Number,
+    required: false,
+  },
   status: {
     type: String,
-    enum: ['completed', 'abandoned'],
+    enum: ['in_progress', 'completed', 'abandoned'],
     required: true,
   },
   sessionDate: {

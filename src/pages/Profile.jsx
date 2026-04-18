@@ -1,6 +1,7 @@
+import { apiFetch } from "../utils/api";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { User as UserIcon, Mail, Calendar, ArrowLeft, Check, Camera } from "lucide-react";
+import { User as UserIcon, Mail, Calendar, ArrowLeft, Check, Camera, LogOut } from "lucide-react";
 
 export default function Profile() {
   const [profile, setProfile] = useState(null);
@@ -15,7 +16,7 @@ export default function Profile() {
   const fetchProfile = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("http://localhost:5000/api/profile", {
+      const res = await apiFetch("http://localhost:5000/api/profile", {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -31,7 +32,7 @@ export default function Profile() {
   const handleSave = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("http://localhost:5000/api/profile", {
+      const res = await apiFetch("http://localhost:5000/api/profile", {
         method: "PATCH",
         headers: { 
           "Content-Type": "application/json",
@@ -143,6 +144,20 @@ export default function Profile() {
 
             </div>
           </div>
+        </div>
+
+        <div className="mt-8 bg-white/40 backdrop-blur-xl border border-white/60 rounded-[32px] p-8 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
+          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest pl-2 mb-4">Account</h2>
+          <button
+            onClick={() => {
+              localStorage.removeItem("token");
+              nav("/");
+            }}
+            className="w-full flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-red-50/80 border border-red-100/60 text-red-500 font-semibold hover:bg-red-100/80 transition-colors cursor-pointer"
+          >
+            <LogOut size={18} />
+            Log Out
+          </button>
         </div>
 
       </div>

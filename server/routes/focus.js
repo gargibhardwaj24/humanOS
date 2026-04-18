@@ -26,12 +26,13 @@ router.get("/", auth, async (req, res) => {
 
 router.post("/", auth, async (req, res) => {
   try {
-    const { taskName, duration, status } = req.body;
+    const { taskName, duration, actualDuration, status } = req.body;
     
     const newSession = new FocusSession({
       userId: req.userId,
       taskName,
       duration,
+      actualDuration,
       status
     });
     
@@ -40,6 +41,27 @@ router.post("/", auth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(400).json({ error: "Bad request" });
+  }
+});
+
+router.put("/:id", auth, async (req, res) => {
+  try {
+    const { actualDuration, status } = req.body;
+    
+    const updatedSession = await FocusSession.findOneAndUpdate(
+      { _id: req.params.id, userId: req.userId },
+      { $set: { actualDuration, status } },
+      { new: true }
+    );
+    
+    if (!updatedSession) {
+      return res.status(404).json({ error: "Session not found" });
+    }
+    
+    res.json(updatedSession);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Server error" });
   }
 });
 

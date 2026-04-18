@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/api";
 import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, ArrowLeft, MoreHorizontal, ChevronLeft, ChevronRight, Bell, Settings } from 'lucide-react';
@@ -23,7 +24,7 @@ export default function Mood() {
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) return;
-    fetch('http://localhost:5000/api/profile', { headers: { Authorization: `Bearer ${token}` } })
+    apiFetch('http://localhost:5000/api/profile', { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json())
       .then((d) => { if (d.name) setUserName(d.name); })
       .catch(() => {});
@@ -38,7 +39,7 @@ export default function Mood() {
       try {
         const d = viewDate;
         const token = localStorage.getItem("token");
-        const response = await fetch(`http://localhost:5000/api/entries?month=${d.getMonth()+1}&year=${d.getFullYear()}`, {
+        const response = await apiFetch(`http://localhost:5000/api/entries?month=${d.getMonth()+1}&year=${d.getFullYear()}`, {
           headers: { "Authorization": `Bearer ${token}` }
         });
         if (response.ok) {
@@ -167,7 +168,7 @@ export default function Mood() {
       const matchedMood = MOODS.find(m => m.id === moodId);
 
       const token = localStorage.getItem("token");
-      const res = await fetch("http://localhost:5000/api/entries", {
+      const res = await apiFetch("http://localhost:5000/api/entries", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -218,7 +219,7 @@ export default function Mood() {
   const handleDeleteEntry = async (entryId) => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:5000/api/entries/${entryId}`, {
+      const res = await apiFetch(`http://localhost:5000/api/entries/${entryId}`, {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${token}` }
       });
