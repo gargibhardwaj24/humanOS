@@ -1,9 +1,10 @@
 import { apiFetch } from "../utils/api";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useNavigate, NavLink } from "react-router-dom";
-import { Bell, Settings, ArrowRight, Zap } from "lucide-react";
+import { Bell, Settings, ArrowRight, Zap, ChevronLeft, ChevronRight } from "lucide-react";
 
 const API_BASE = "http://localhost:5000/api";
+const SERVER = "http://localhost:5000";
 
 function getGreeting() {
   const h = new Date().getHours();
@@ -15,9 +16,11 @@ function getGreeting() {
 export default function Dashboard() {
   const nav = useNavigate();
   const [userName, setUserName] = useState("User");
+  const [userAvatar, setUserAvatar] = useState("");
   const [moodEntries, setMoodEntries] = useState([]);
   const [focusSessions, setFocusSessions] = useState([]);
   const [goals, setGoals] = useState([]);
+  const [visionPins, setVisionPins] = useState([]);
   const [dailyMoodGoal, setDailyMoodGoal] = useState(() => {
     return parseInt(localStorage.getItem("dailyMoodGoal")) || 4;
   });
@@ -33,7 +36,10 @@ export default function Dashboard() {
 
     apiFetch(`${API_BASE}/profile`, { headers })
       .then((r) => r.json())
-      .then((d) => { if (d.name) setUserName(d.name); })
+      .then((d) => { 
+        if (d.name) setUserName(d.name);
+        if (d.avatar) setUserAvatar(d.avatar);
+      })
       .catch(() => {});
 
     const now = new Date();
@@ -50,6 +56,11 @@ export default function Dashboard() {
     apiFetch(`${API_BASE}/goals?category=yearly&parentId=null`, { headers })
       .then((r) => r.json())
       .then((d) => setGoals(Array.isArray(d) ? d : []))
+      .catch(() => {});
+
+    apiFetch(`${API_BASE}/vision`, { headers })
+      .then((r) => r.json())
+      .then((d) => setVisionPins(Array.isArray(d) ? d : []))
       .catch(() => {});
   }, []);
 
@@ -208,8 +219,12 @@ export default function Dashboard() {
             <button onClick={() => nav("/profile")} className="w-10 h-10 bg-white/50 backdrop-blur-xl border border-white/50 rounded-full flex items-center justify-center shadow-sm hover:bg-white transition-all">
               <Settings size={18} className="text-slate-500" />
             </button>
-            <button onClick={() => nav("/profile")} className="w-10 h-10 bg-[#c5df8b] rounded-full flex items-center justify-center shadow-sm hover:bg-[#b4d455] transition-all">
-              <span className="text-white font-bold text-sm">{userName.charAt(0).toUpperCase()}</span>
+            <button onClick={() => nav("/profile")} className="w-10 h-10 bg-[#c5df8b] rounded-full flex items-center justify-center shadow-sm hover:bg-[#b4d455] transition-all overflow-hidden">
+              {userAvatar ? (
+                <img src={userAvatar} alt="Profile" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+              ) : (
+                <span className="text-white font-bold text-sm">{userName.charAt(0).toUpperCase()}</span>
+              )}
             </button>
           </div>
         </div>
@@ -304,7 +319,9 @@ export default function Dashboard() {
               <div className="flex flex-col items-center">
                 <MultiDonutChart segments={moodGroups.segments} />
                 <div className="flex items-center gap-4 mt-5 flex-wrap justify-center">
-                  {moodGroups.positivePercent >= 50 ? (
+                  {moodEntries.length === 0 ? (
+                    <span className="text-xs font-semibold text-slate-400">No entries this month</span>
+                  ) : moodGroups.positivePercent >= 50 ? (
                     <Legend color="#6b9e1f" label="Positive" />
                   ) : (
                     <Legend color="#e07460" label="Negative" />
@@ -379,6 +396,9 @@ export default function Dashboard() {
             ))}
           </div>
         </div>
+
+        {/* Vision Board */}
+        {visionPins.length >= 4 && <VisionCarousel pins={visionPins} onNavigate={() => nav('/vision')} />}
 
         <div
           className="rounded-[28px] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md"
@@ -607,8 +627,17 @@ function MultiDonutChart({ segments }) {
         })}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`text-3xl font-black ${displayColor}`}>{displayPercent}%</span>
-        <span className={`text-xs font-semibold mt-1 ${isPositiveDominant ? "text-slate-400" : "text-[#e07460]/80"}`}>{displayLabel}</span>
+        {total === 0 ? (
+          <>
+            <span className="text-2xl font-black text-slate-800">0 entries</span>
+            <span className="text-xs font-semibold mt-1 text-slate-400">Log your mood</span>
+          </>
+        ) : (
+          <>
+            <span className={`text-3xl font-black ${displayColor}`}>{displayPercent}%</span>
+            <span className={`text-xs font-semibold mt-1 ${isPositiveDominant ? "text-slate-400" : "text-[#e07460]/80"}`}>{displayLabel}</span>
+          </>
+        )}
       </div>
     </div>
   );
@@ -620,6 +649,115 @@ function Legend({ color, label }) {
     <div className="flex items-center gap-1.5">
       <div className="w-2.5 h-2.5 rounded-full" style={{ background: color }} />
       <span className="text-xs font-semibold text-slate-500">{label}</span>
+    </div>
+  );
+}
+
+
+function VisionCarousel({ pins, onNavigate }) {
+  const [isHovered, setIsHovered] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  const resolveUrl = (url) => {
+    if (!url) return '';
+    if (url.startsWith('http')) return url;
+    return `${SERVER}${url}`;
+  };
+
+  const handlePreviewClick = () => {
+    setIsAnimating(true);
+    setTimeout(() => {
+      onNavigate();
+    }, 400); // Wait for zoom animation to complete
+  };
+
+  if (pins.length === 0) return null;
+
+  // Show up to 5 pins in the preview
+  const previewPins = pins.slice(0, 5);
+
+  return (
+    <div className="mb-10">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <span className="inline-block px-3 py-1 bg-[#e2f4c6] text-[#5c8a1a] text-xs font-bold rounded-full uppercase tracking-wider mb-2">Dream Board</span>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800">Vision Board </h2>
+        </div>
+        <button
+          onClick={onNavigate}
+          className="px-4 py-2 text-sm font-bold text-[#3d5a0f] bg-white/60 backdrop-blur-md border border-white/60 rounded-full hover:bg-white transition-all shadow-sm flex items-center gap-2"
+        >
+          Open Board <ArrowRight size={14} />
+        </button>
+      </div>
+
+      <div 
+        onClick={handlePreviewClick}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        className="relative rounded-[24px] bg-white/40 backdrop-blur-md border border-white/50 shadow-sm p-4 cursor-pointer overflow-hidden transition-all duration-500"
+        style={{ 
+          transform: isAnimating ? 'scale(1.05)' : isHovered ? 'scale(1.01)' : 'scale(1)',
+          opacity: isAnimating ? 0 : 1,
+          transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
+        }}
+      >
+        <div className="flex gap-3 h-[200px]">
+          {/* Column 1: Large image (takes up 50% width) */}
+          <div className="w-1/2 h-full rounded-[16px] overflow-hidden relative shadow-sm border border-white/60 transition-transform duration-500" style={{ transform: isHovered ? 'scale(1.02)' : 'scale(1)' }}>
+            {previewPins[0] && (
+              <img src={resolveUrl(previewPins[0].imageUrl)} alt="Vision 1" className="w-full h-full object-cover" />
+            )}
+          </div>
+          
+          {/* Column 2: Two stacked images (takes up 25% width) */}
+          <div className="w-1/4 h-full flex flex-col gap-3">
+            <div className="h-[45%] rounded-[16px] overflow-hidden relative shadow-sm border border-white/60 transition-transform duration-500 delay-75" style={{ transform: isHovered ? 'scale(1.03)' : 'scale(1)' }}>
+              {previewPins[1] ? (
+                 <img src={resolveUrl(previewPins[1].imageUrl)} alt="Vision 2" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-white/30 backdrop-blur-sm" />
+              )}
+            </div>
+            <div className="h-[55%] rounded-[16px] overflow-hidden relative shadow-sm border border-white/60 transition-transform duration-500 delay-100" style={{ transform: isHovered ? 'scale(1.03)' : 'scale(1)' }}>
+               {previewPins[2] ? (
+                 <img src={resolveUrl(previewPins[2].imageUrl)} alt="Vision 3" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-white/30 backdrop-blur-sm" />
+              )}
+            </div>
+          </div>
+
+          {/* Column 3: Two stacked images, inverted ratio (takes up 25% width) */}
+          <div className="w-1/4 h-full flex flex-col gap-3">
+            <div className="h-[60%] rounded-[16px] overflow-hidden relative shadow-sm border border-white/60 transition-transform duration-500 delay-150" style={{ transform: isHovered ? 'scale(1.04)' : 'scale(1)' }}>
+              {previewPins[3] ? (
+                 <img src={resolveUrl(previewPins[3].imageUrl)} alt="Vision 4" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-white/30 backdrop-blur-sm" />
+              )}
+            </div>
+            <div className="h-[40%] rounded-[16px] overflow-hidden relative shadow-sm border border-white/60 transition-transform duration-500 delay-200" style={{ transform: isHovered ? 'scale(1.04)' : 'scale(1)' }}>
+               {previewPins[4] ? (
+                 <img src={resolveUrl(previewPins[4].imageUrl)} alt="Vision 5" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-white/30 backdrop-blur-sm" />
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Overlay on hover */}
+        <div 
+          className="absolute inset-0 bg-white/10 backdrop-blur-[2px] flex items-center justify-center transition-opacity duration-300 rounded-[24px]"
+          style={{ opacity: isHovered ? 1 : 0, pointerEvents: 'none' }}
+        >
+          <div className="px-6 py-3 bg-white shadow-lg rounded-full flex items-center gap-2 transform transition-transform duration-300" style={{ transform: isHovered ? 'translateY(0)' : 'translateY(10px)' }}>
+            <span className="font-bold text-[#3d5a0f]">Enter Vision Board</span>
+            <ArrowRight size={16} color="#3d5a0f" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

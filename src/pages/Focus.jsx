@@ -14,7 +14,10 @@ const getTag = (name) => {
 };
 
 export default function Focus() {
-  const [tasks, setTasks] = useState([]);
+  const [tasks, setTasks] = useState(() => {
+    const saved = localStorage.getItem('focusPendingTasks');
+    return saved ? JSON.parse(saved) : [];
+  });
   const [heatmapTrigger, setHeatmapTrigger] = useState(0);
   
   useEffect(() => {
@@ -46,6 +49,11 @@ export default function Focus() {
     fetchFocusTasks();
   }, []);
   
+  useEffect(() => {
+    const pending = tasks.filter(t => t.status === 'pending');
+    localStorage.setItem('focusPendingTasks', JSON.stringify(pending));
+  }, [tasks]);
+
   const [newTaskName, setNewTaskName] = useState('');
   const [newTaskDuration, setNewTaskDuration] = useState(25);
   
@@ -86,9 +94,8 @@ export default function Focus() {
 
       syncInterval = setInterval(async () => {
          if (focusDbId && activeTask) {
-             const currentRemaining = Number(localStorage.getItem('focusEndTime')) - Date.now();
-             const remainingMins = Math.max(0, currentRemaining / 60000);
-             const actualMins = Math.max(0, Math.floor(activeTask.duration - remainingMins));
+             const startTime = Number(localStorage.getItem('focusStartTime'));
+             const actualMins = startTime ? Math.round((Date.now() - startTime) / 60000) : 0;
              try {
                await apiFetch(`http://localhost:5000/api/focus/${focusDbId}`, {
                  method: "PUT",
@@ -150,6 +157,7 @@ export default function Focus() {
     localStorage.removeItem('focusDbId');
     localStorage.removeItem('focusTaskName');
     localStorage.removeItem('focusTaskDuration');
+    localStorage.removeItem('focusStartTime');
   };
 
   const handleStartTask = async (taskId, duration) => {
@@ -164,6 +172,7 @@ export default function Focus() {
     localStorage.setItem('isFocusMode', 'true');
     localStorage.setItem('focusTaskName', taskObj.name);
     localStorage.setItem('focusTaskDuration', taskObj.duration);
+    localStorage.setItem('focusStartTime', Date.now().toString());
     
     setActiveTaskName(taskObj.name);
     setActiveTaskDuration(taskObj.duration);
@@ -189,23 +198,29 @@ export default function Focus() {
   };
 
   const handleStopFocus = async () => {
-    setIsFocusMode(false);
-    clearFocusStorage();
-    if (activeTaskId && focusDbId) {
-      const taskToUpdate = tasks.find(t => t.id === activeTaskId);
-      const actualDuration = Math.max(0, taskToUpdate.duration - Math.floor(timeLeft / 60));
-      
-      setTasks(prev => prev.map(t => t.id === activeTaskId ? { ...t, status: 'abandoned', actualDuration } : t));
-      
+    const startTime = Number(localStorage.getItem('focusStartTime'));
+    const currentDbId = focusDbId;
+    const currentTaskId = activeTaskId;
+    const actualDuration = startTime ? Math.round((Date.now() - startTime) / 60000) : 
+      Math.max(0, (activeTask ? activeTask.duration : activeTaskDuration) - Math.floor(timeLeft / 60));
+
+    if (currentTaskId) {
+      setTasks(prev => prev.map(t => t.id === currentTaskId ? { ...t, status: 'abandoned', actualDuration } : t));
+    }
+
+    if (currentTaskId && currentDbId) {
       try {
-        await apiFetch(`http://localhost:5000/api/focus/${focusDbId}`, {
+        await apiFetch(`http://localhost:5000/api/focus/${currentDbId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
           body: JSON.stringify({ actualDuration, status: "abandoned" })
         });
         setHeatmapTrigger(prev => prev + 1);
-      } catch (err) {}
+      } catch (err) { console.error('Failed to save abandoned session:', err); }
     }
+
+    setIsFocusMode(false);
+    clearFocusStorage();
     setActiveTaskId(null);
     setFocusDbId(null);
     setTimeLeft(0);
@@ -214,11 +229,9 @@ export default function Focus() {
   const handleCompleteSession = async () => {
     setShowCompletionModal(false);
     const currentDbId = focusDbId || localStorage.getItem('focusDbId');
-    const currentDuration = activeTask ? activeTask.duration : activeTaskDuration;
-    const actualDuration = Math.max(0, currentDuration - Math.floor(timeLeft / 60));
-
-    setIsFocusMode(false);
-    clearFocusStorage();
+    const startTime = Number(localStorage.getItem('focusStartTime'));
+    const actualDuration = startTime ? Math.round((Date.now() - startTime) / 60000) : 
+      Math.max(0, (activeTask ? activeTask.duration : activeTaskDuration) - Math.floor(timeLeft / 60));
 
     if (activeTaskId) {
       setTasks(prev => prev.map(t => t.id === activeTaskId ? { ...t, status: 'completed', actualDuration } : t));
@@ -234,6 +247,9 @@ export default function Focus() {
         setHeatmapTrigger(prev => prev + 1);
       } catch (err) { console.error('Failed to save completed session:', err); }
     }
+
+    setIsFocusMode(false);
+    clearFocusStorage();
     setActiveTaskId(null);
     setFocusDbId(null);
     setTimeLeft(0);

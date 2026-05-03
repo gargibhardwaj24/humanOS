@@ -26,11 +26,14 @@ function App() {
   const [loading, setLoading] = useState(false);
   const prevPath = useRef(location.pathname);
 
-  // useLayoutEffect runs synchronously before browser paint, preventing the brief page flash
+  // Show the branded humanOS loader ONLY when transitioning from login/signup to an app page
   React.useLayoutEffect(() => {
     if (prevPath.current !== location.pathname) {
+      const wasAuthPage = prevPath.current === "/" || prevPath.current === "/signup";
+      const isAppPage = location.pathname !== "/" && location.pathname !== "/signup";
       prevPath.current = location.pathname;
-      if (location.pathname !== "/" && location.pathname !== "/signup") {
+
+      if (wasAuthPage && isAppPage) {
         setLoading(true);
       } else {
         setLoading(false);
@@ -87,7 +90,7 @@ function App() {
           />
 
           <Route
-            path="/goals"
+            path="/goals/*"
             element={
               <Protected>
                 <Goals />
@@ -110,4 +113,3 @@ function App() {
 }
 
 export default App;
-   
