@@ -4,6 +4,8 @@ import { Heart, Paintbrush, Flower2, TrendingUp, CheckCircle2, Edit3, Plus, X, T
 import { apiFetch } from "../../utils/api";
 import { useNavigate } from 'react-router-dom';
 import MathLoader from '../../components/MathLoader';
+import DashboardNav from '../../components/DashboardNav';
+import { useTheme } from '../../context/ThemeContext';
 
 const API = 'http://localhost:5000/api';
 
@@ -21,7 +23,7 @@ const ICON_MAP = {
 function getGoalIcon(templateId, index) {
   const fallbackIcons = [Target, Rocket, Brain, Code, BookOpen, Sparkles];
   const FallbackIcon = fallbackIcons[index % fallbackIcons.length];
-  return <FallbackIcon color="#2b5a1a" size={26} strokeWidth={2.2} />;
+  return <FallbackIcon color="var(--text-name)" size={26} strokeWidth={2.2} />;
 }
 
 /* ── Color palette for goal orbs ── */
@@ -36,6 +38,8 @@ const ORB_COLORS = [
 
 export default function GoalUniverse() {
   const navigate = useNavigate();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [intents, setIntents] = useState([]);
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -99,7 +103,7 @@ export default function GoalUniverse() {
     return (
       <div style={{
         width: '100%', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'radial-gradient(circle at 50% 20%, #effff1 0%, #d5eed7 100%)',
+        background: 'var(--bg-page)',
         fontFamily: "'Inter', sans-serif"
       }}>
         <MathLoader text="Loading your universe..." />
@@ -112,24 +116,24 @@ export default function GoalUniverse() {
       position: 'relative', width: '100%', minHeight: '100vh', overflow: 'hidden',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between',
       padding: '60px 0 40px 0',
-      background: 'radial-gradient(circle at 50% 20%, #effff1 0%, #d5eed7 100%)',
+      background: 'var(--bg-page)', transition: 'background-color 0.5s',
       fontFamily: "'Inter', sans-serif"
     }}>
-      {/* humanOS Branding */}
-      <div style={{ position: 'absolute', top: 32, left: 40, fontWeight: 700, fontSize: 20, color: '#2b5a1a', letterSpacing: '-0.5px' }}>
-         human<span style={{ fontWeight: 400 }}>OS</span>
+      {/* Shared Nav */}
+      <div style={{ position: 'relative', zIndex: 30, width: '100%' }}>
+        <DashboardNav />
       </div>
 
       {/* Add Goal Button */}
-      <div style={{ position: 'absolute', top: 32, right: 40, zIndex: 30 }}>
+      <div style={{ position: 'absolute', top: 88, right: 40, zIndex: 30 }}>
         <motion.button
           whileHover={{ scale: 1.05, y: -2 }}
           whileTap={{ scale: 0.95 }}
           onClick={() => navigate('/goals/new')}
           style={{ 
-            background: 'linear-gradient(135deg, #3d5a0f, #6b9e1f)', border: 'none', 
+            background: 'var(--accent)', border: 'none', 
             padding: '12px 24px', borderRadius: 24, cursor: 'pointer', 
-            fontWeight: 700, color: '#fff', boxShadow: '0 8px 24px rgba(61,90,15,0.25)', 
+            fontWeight: 700, color: 'var(--bg-primary)', boxShadow: 'var(--shadow-md)', 
             transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 8,
             fontSize: 14
           }}
@@ -140,10 +144,10 @@ export default function GoalUniverse() {
 
       {/* Top Header */}
       <div style={{ textAlign: 'center', position: 'relative', zIndex: 10, flexShrink: 0 }}>
-        <h1 style={{ fontSize: 56, letterSpacing: '-2px', color: '#1a331a', margin: 0 }}>
-          Your Goals <span style={{ fontStyle: 'italic', color: '#387c1c' }}>Universe</span>
+        <h1 style={{ fontSize: 56, letterSpacing: '-2px', color: 'var(--text-heading)', margin: 0 }}>
+          Your Goals <span style={{ fontStyle: 'italic', color: 'var(--accent)' }}>Universe</span>
         </h1>
-        <p style={{ color: '#5b755b', fontSize: 13, maxWidth: 380, margin: '16px auto', lineHeight: 1.6, fontWeight: 500 }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 13, maxWidth: 380, margin: '16px auto', lineHeight: 1.6, fontWeight: 500 }}>
           {intents.length > 0
             ? `${intents.length} active goal${intents.length !== 1 ? 's' : ''} orbiting your core. Every orbit brings you closer to your center.`
             : 'Start your journey. Add your first goal and let AI craft a personalized plan for you.'
@@ -166,8 +170,8 @@ export default function GoalUniverse() {
               {/* The dashed orbit rings */}
               {intents.length > 0 && (
                 <>
-                  <div style={{ position: 'absolute', width: 300, height: 300, border: '1.5px dashed rgba(60,140,70,0.15)', borderRadius: '50%', transform: 'translate(-50%, -50%)' }} />
-                  <div style={{ position: 'absolute', width: 480, height: 480, border: '1.5px dashed rgba(60,140,70,0.1)', borderRadius: '50%', transform: 'translate(-50%, -50%)' }} />
+                  <div style={{ position: 'absolute', width: 300, height: 300, border: '1.5px dashed var(--border-glass)', borderRadius: '50%', transform: 'translate(-50%, -50%)' }} />
+                  <div style={{ position: 'absolute', width: 480, height: 480, border: '1.5px dashed var(--border-glass)', borderRadius: '50%', transform: 'translate(-50%, -50%)' }} />
                 </>
               )}
               
@@ -207,7 +211,7 @@ export default function GoalUniverse() {
                                cy={(i % 2 === 0 ? 128 : 98) / 2}
                                r={(i % 2 === 0 ? 128 : 98) / 2 - 4}
                                fill="none"
-                               stroke="rgba(74,160,44,0.15)"
+                               stroke="var(--border-glass)"
                                strokeWidth="3"
                              />
                              <motion.circle
@@ -215,7 +219,7 @@ export default function GoalUniverse() {
                                cy={(i % 2 === 0 ? 128 : 98) / 2}
                                r={(i % 2 === 0 ? 128 : 98) / 2 - 4}
                                fill="none"
-                               stroke="#4aa02c"
+                               stroke="var(--accent)"
                                strokeWidth="3"
                                strokeLinecap="round"
                                strokeDasharray={2 * Math.PI * ((i % 2 === 0 ? 128 : 98) / 2 - 4)}
@@ -228,11 +232,12 @@ export default function GoalUniverse() {
                              width: i % 2 === 0 ? 120 : 90, 
                              height: i % 2 === 0 ? 120 : 90, 
                              borderRadius: '50%',
-                             background: colors.bg,
+                             background: 'var(--bg-card)',
+                             border: '1px solid var(--border-card)',
                              display: 'flex', alignItems: 'center', justifyContent: 'center',
                              boxShadow: isHovered 
-                               ? '0 20px 48px rgba(0,0,0,0.12)' 
-                               : '0 20px 40px rgba(0,0,0,0.06)',
+                               ? 'var(--shadow-xl)' 
+                               : 'var(--shadow-md)',
                              transition: 'box-shadow 0.3s'
                            }}>
                              {getGoalIcon(intent.templateId, i)}
@@ -241,34 +246,25 @@ export default function GoalUniverse() {
                          
                          {/* Pill Label */}
                          <div style={{
-                           marginTop: -16, padding: '8px 14px', background: '#fff', borderRadius: 20,
+                           marginTop: -16, padding: '8px 14px', background: 'var(--bg-card-solid)', borderRadius: 20,
                            boxShadow: isHovered 
-                             ? '0 12px 32px rgba(0,0,0,0.12)' 
-                             : '0 8px 24px rgba(0,0,0,0.08)', 
+                             ? 'var(--shadow-lg)' 
+                             : 'var(--shadow-md)', 
                            display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden',
                            minWidth: 80, maxWidth: 140, transition: 'box-shadow 0.3s'
                          }}>
-                           <span style={{ fontSize: 10, fontWeight: 700, color: '#1a331a', letterSpacing: '0.2px', textAlign: 'center', lineHeight: 1.3, wordBreak: 'break-word' }}>
+                           <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.2px', textAlign: 'center', lineHeight: 1.3, wordBreak: 'break-word' }}>
                              {intent.title}
                            </span>
                            {/* Progress bar */}
-                           <div style={{ height: 4, background: 'rgba(0,0,0,0.06)', borderRadius: 2, marginTop: 8, width: '100%' }}>
+                           <div style={{ height: 4, background: 'var(--border-glass)', borderRadius: 2, marginTop: 8, width: '100%' }}>
                              <motion.div 
                                initial={{ width: 0 }} 
                                animate={{ width: `${progress}%` }} 
                                transition={{ duration: 1, delay: 0.5 + i * 0.1 }}
-                               style={{ height: '100%', background: '#4aa02c', borderRadius: 2 }} 
+                               style={{ height: '100%', background: 'var(--accent)', borderRadius: 2 }} 
                              />
                            </div>
-                           {/* Stats row */}
-                           {/* <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 5 }}>
-                             <span style={{ fontSize: 9, fontWeight: 600, color: '#94a3b8' }}>
-                               {progress}% done
-                             </span>
-                             <span style={{ fontSize: 9, fontWeight: 600, color: '#6b9e1f' }}>
-                               {intent.systemCount || 0} systems
-                             </span>
-                           </div> */}
                          </div>
                       </motion.div>
                    </div>
@@ -288,18 +284,18 @@ export default function GoalUniverse() {
                   >
                     <div style={{
                       width: 100, height: 100, borderRadius: '50%',
-                      background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(10px)',
-                      border: '2px dashed rgba(107,158,31,0.4)',
+                      background: 'var(--bg-card)',
+                      border: '2px dashed var(--border-card)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      boxShadow: '0 12px 32px rgba(0,0,0,0.06)'
+                      boxShadow: 'var(--shadow-sm)'
                     }}>
-                      <Plus size={32} color="#6b9e1f" strokeWidth={2} />
+                      <Plus size={32} color="var(--accent)" strokeWidth={2} />
                     </div>
                     <div style={{
-                      marginTop: -12, padding: '8px 16px', background: '#fff', borderRadius: 20,
-                      boxShadow: '0 8px 20px rgba(0,0,0,0.08)'
+                      marginTop: -12, padding: '8px 16px', background: 'var(--bg-primary)', borderRadius: 20,
+                      boxShadow: 'var(--shadow-sm)'
                     }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: '#3d5a0f' }}>Add First Goal</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)' }}>Add First Goal</span>
                     </div>
                   </motion.div>
                 </div>
@@ -312,22 +308,22 @@ export default function GoalUniverse() {
               display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 10
             }}>
                 <div style={{
-                   width: 90, height: 90, borderRadius: '50%', padding: 5, background: '#fff',
-                   boxShadow: '0 15px 35px rgba(0,80,30,0.1)'
+                   width: 90, height: 90, borderRadius: '50%', padding: 5, background: 'var(--bg-card)',
+                   boxShadow: 'var(--shadow-lg)'
                 }}>
                   {userProfile && userProfile.avatar ? (
                     <img src={userProfile.avatar} referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} alt="Core Self" />
                   ) : (
                     <div style={{ 
                       width: '100%', height: '100%', borderRadius: '50%', 
-                      background: 'linear-gradient(135deg, #c5df8b, #7ab648)', 
+                      background: 'var(--accent)', 
                       display: 'flex', alignItems: 'center', justifyContent: 'center' 
                     }}>
-                      <span style={{ fontSize: 28, fontWeight: 800, color: '#fff', letterSpacing: '-0.5px' }}>{getUserInitials()}</span>
+                      <span style={{ fontSize: 28, fontWeight: 800, color: 'var(--bg-page)', letterSpacing: '-0.5px' }}>{getUserInitials()}</span>
                     </div>
                   )}
                 </div>
-                <div style={{ marginTop: 12, fontSize: 10, fontWeight: 800, color: '#2b5a1a', letterSpacing: '1px' }}>CORE SELF</div>
+                <div style={{ marginTop: 12, fontSize: 10, fontWeight: 800, color: 'var(--text-secondary)', letterSpacing: '1px' }}>CORE SELF</div>
             </div>
          </div>
       </div>
@@ -338,23 +334,23 @@ export default function GoalUniverse() {
       }}>
          {/* Progress card */}
          <div style={{
-           flex: '0 0 280px', background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(10px)',
-           borderRadius: 32, padding: 32, boxShadow: '0 20px 40px rgba(0,80,30,0.04)'
+           flex: '0 0 280px', background: 'var(--bg-card-solid)', backdropFilter: 'blur(10px)',
+           borderRadius: 32, padding: 32, boxShadow: 'var(--shadow-lg)', border: '1px solid var(--border-card)'
          }}>
-            <div style={{ background: '#f0ffe8', width: 40, height: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <CheckCircle2 color="#4aa02c" size={20} />
+            <div style={{ background: 'var(--accent-bg)', width: 40, height: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <CheckCircle2 color="var(--accent)" size={20} />
             </div>
-            <h3 style={{ marginTop: 24, color: '#334a2e', fontSize: 16, fontWeight: 700 }}>Overall Progress</h3>
+            <h3 style={{ marginTop: 24, color: 'var(--text-heading)', fontSize: 16, fontWeight: 700 }}>Overall Progress</h3>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 12 }}>
-               <span style={{ fontSize: 48, fontWeight: 800, color: '#1a331a', letterSpacing: '-1.5px' }}>{globalProgress}%</span>
-               <span style={{ fontSize: 12, fontWeight: 500, color: '#5b755b' }}>
+               <span style={{ fontSize: 48, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-1.5px' }}>{globalProgress}%</span>
+               <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>
                  {globalStats.completedTasks} of {globalStats.totalTasks} tasks
                </span>
             </div>
             {globalStats.completedMinutes > 0 && (
               <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <BarChart3 size={14} color="#6b9e1f" />
-                <span style={{ fontSize: 12, fontWeight: 600, color: '#6b9e1f' }}>
+                <BarChart3 size={14} color="var(--accent)" />
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent)' }}>
                   {Math.round(globalStats.completedMinutes / 60)}h invested
                 </span>
               </div>
@@ -363,46 +359,44 @@ export default function GoalUniverse() {
 
          {/* Focus of the month */}
          <div style={{
-           flex: 1, background: 'linear-gradient(135deg, #c4fa66 0%, #a4f54e 100%)', 
+           flex: 1, background: 'var(--accent)', 
            borderRadius: 32, padding: '28px 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-           boxShadow: '0 20px 40px rgba(130,220,50,0.2)'
+           boxShadow: 'var(--shadow-xl)'
          }}>
             <div style={{ paddingRight: 24, width: '100%' }}>
-               <h3 style={{ color: '#2b5a1a', fontSize: 24, fontWeight: 800, letterSpacing: '-0.5px' }}>Focus of the Month</h3>
+               <h3 style={{ color: 'var(--bg-primary)', fontSize: 24, fontWeight: 800, letterSpacing: '-0.5px' }}>Focus of the Month</h3>
                {isEditingFocus ? (
                  <div style={{ marginTop: 12 }}>
                    <input 
                      value={focusTitle} 
                      onChange={e => setFocusTitle(e.target.value)} 
-                     style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #a4f54e', background: 'rgba(255,255,255,0.6)', color: '#2b5a1a', fontWeight: 700, outline: 'none', marginBottom: 8, boxSizing: 'border-box' }}
+                     style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: 'none', background: 'rgba(0,0,0,0.1)', color: 'var(--bg-primary)', fontWeight: 700, outline: 'none', marginBottom: 8, boxSizing: 'border-box' }}
                      placeholder="Focus Title"
                    />
                    <textarea 
                      value={focusDesc} 
                      onChange={e => setFocusDesc(e.target.value)} 
-                     style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #a4f54e', background: 'rgba(255,255,255,0.6)', color: '#447a2a', fontSize: 14, minHeight: 60, outline: 'none', resize: 'vertical', marginBottom: 8, boxSizing: 'border-box' }}
+                     style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: 'none', background: 'rgba(0,0,0,0.1)', color: 'var(--bg-primary)', fontSize: 14, minHeight: 60, outline: 'none', resize: 'vertical', marginBottom: 8, boxSizing: 'border-box' }}
                      placeholder="Focus Description"
                    />
                    <button onClick={() => setIsEditingFocus(false)} style={{
-                     marginTop: 8, background: '#2b5a1a', color: '#fff', border: 'none', borderRadius: 20, 
-                     padding: '8px 20px', cursor: 'pointer', fontWeight: 600, fontSize: 13, boxShadow: '0 4px 10px rgba(40,90,20,0.3)'
+                     marginTop: 8, background: 'var(--bg-primary)', color: 'var(--accent)', border: 'none', borderRadius: 20, 
+                     padding: '8px 20px', cursor: 'pointer', fontWeight: 600, fontSize: 13
                    }}>
                      Save Focus
                    </button>
                  </div>
                ) : (
                  <>
-                   <p style={{ color: '#447a2a', marginTop: 12, lineHeight: 1.5, fontSize: 14, fontWeight: 500 }}>
+                   <p style={{ color: 'var(--bg-primary)', marginTop: 12, lineHeight: 1.5, fontSize: 14, fontWeight: 500, opacity: 0.9 }}>
                       "{focusTitle}" — {focusDesc}
                    </p>
                    <button style={{
-                     marginTop: 24, background: '#2b5a1a', color: '#fff', border: 'none', borderRadius: 24, 
-                     padding: '12px 24px', cursor: 'pointer', fontWeight: 600, fontSize: 14, boxShadow: '0 10px 20px rgba(40,90,20,0.3)',
-                     transition: 'background 0.2s'
+                     marginTop: 24, background: 'var(--bg-primary)', color: 'var(--accent)', border: 'none', borderRadius: 24, 
+                     padding: '12px 24px', cursor: 'pointer', fontWeight: 600, fontSize: 14,
+                     transition: 'all 0.2s'
                    }}
                    onClick={() => setIsEditingFocus(true)}
-                   onMouseEnter={e => e.currentTarget.style.background = '#1a331a'}
-                   onMouseLeave={e => e.currentTarget.style.background = '#2b5a1a'}
                    >
                      Adjust Focus
                    </button>
@@ -424,18 +418,18 @@ export default function GoalUniverse() {
                <label htmlFor="focus-image-upload" style={{ display: 'block', cursor: 'pointer', margin: 0 }}>
                  <img 
                    src={focusImage} 
-                   style={{ borderRadius: 20, width: 200, height: 140, objectFit: 'cover', boxShadow: '0 20px 30px rgba(0,60,20,0.1)', display: 'block' }} 
+                   style={{ borderRadius: 20, width: 200, height: 140, objectFit: 'cover', boxShadow: '0 20px 30px rgba(0,0,0,0.2)', display: 'block' }} 
                    alt="Monthly Focus" 
                    onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=80"; }}
                  />
                  {isHoveringPic && (
                    <div style={{
                      position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, 
-                     backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 20, 
+                     color: 'rgba(255,255,255,0.8)', borderRadius: 20, 
                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                     transition: 'all 0.2s'
+                     transition: 'all 0.2s', background: 'rgba(0,0,0,0.3)'
                    }}>
-                     <Edit3 color="#fff" size={28} />
+                     <Edit3 size={28} />
                    </div>
                  )}
                </label>

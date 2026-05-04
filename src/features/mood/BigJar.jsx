@@ -4,7 +4,7 @@ import { Cylinder } from '@react-three/drei';
 import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
 import * as THREE from 'three';
 
-export default function BigJar({ isLidOpen, hasPendingDrop }) {
+export default function BigJar({ isLidOpen, hasPendingDrop, isDark }) {
   const lidRef = useRef();
 
 
@@ -33,7 +33,7 @@ export default function BigJar({ isLidOpen, hasPendingDrop }) {
     roughness: 0.05,
     transmission: 0.98,
     ior: 1.5,
-    color: "#ffffff",
+    color: isDark ? "#445566" : "#ffffff",
     clearcoat: 1,
     clearcoatRoughness: 0.1,
     thickness: 0.2
@@ -108,11 +108,11 @@ export default function BigJar({ isLidOpen, hasPendingDrop }) {
         <group ref={lidRef} position={[0, 2.6, 0]}>
 
           <Cylinder args={[2.6, 2.6, 0.2, 48]} position={[0, -2.0, 0]} raycast={() => null}>
-            <meshStandardMaterial color="#c0b3a0" metalness={0.1} roughness={0.8} />
+            <meshStandardMaterial color={isDark ? "#3f3f46" : "#c0b3a0"} metalness={0.1} roughness={0.8} />
           </Cylinder>
 
           <Cylinder args={[2.4, 2.4, 0.3, 48]} position={[0, -2.25, 0]} raycast={() => null}>
-            <meshStandardMaterial color="#a89a85" metalness={0.1} roughness={0.9} />
+            <meshStandardMaterial color={isDark ? "#27272a" : "#a89a85"} metalness={0.1} roughness={0.9} />
           </Cylinder>
         </group>
       </group>

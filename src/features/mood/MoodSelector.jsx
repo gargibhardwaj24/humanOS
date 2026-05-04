@@ -32,7 +32,7 @@ export default function MoodSelector({ onDragMarble, onDropMarble }) {
   };
 
   return (
-    <div className="flex justify-center gap-4 border-2 border-[#BED773] bg-[#F2FDE0] sm:gap-6 md:gap-8 w-full max-w-lg mx-auto  backdrop-blur-xl p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/80 mb-8 relative z-10">
+    <div className="flex justify-center gap-4 bg-[color:var(--bg-glass)] border-[color:var(--border-glass)] sm:gap-6 md:gap-8 w-full max-w-lg mx-auto backdrop-blur-xl p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] mb-8 relative z-10 border-2">
       {MOODS.map((mood) => (
         <div key={mood.id} className="flex flex-col items-center gap-2">
 
@@ -59,7 +59,7 @@ export default function MoodSelector({ onDragMarble, onDropMarble }) {
             </motion.div>
             
           </div>
-          <span className="text-xs sm:text-sm font-semibold text-[#3d5a0f]">{mood.label}</span>
+          <span className="text-xs sm:text-sm font-semibold text-[color:var(--text-name)]">{mood.label}</span>
         </div>
       ))}
     </div>

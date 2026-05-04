@@ -11,23 +11,23 @@ export default function JournalCard({ moodColor, moodImg, moodLabel, time, reaso
       layout
       custom={isOpen}
       onClick={() => setIsOpen(!isOpen)}
-      className="bg-white/80 backdrop-blur-xl border border-white p-5 rounded-[28px] shadow-sm hover:shadow-[0_10px_40px_rgba(0,0,0,0.06)] transition-all cursor-pointer mb-4 relative overflow-hidden"
+      className="bg-[color:var(--bg-card)] backdrop-blur-xl border border-[color:var(--border-card)] p-5 rounded-[28px] shadow-sm hover:shadow-[0_10px_40px_rgba(0,0,0,0.06)] transition-all cursor-pointer mb-4 relative overflow-hidden"
     >
-      <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-green-50 to-transparent rounded-bl-full pointer-events-none opacity-60"></div>
+
       
       <div className="flex items-start justify-between relative z-10 w-full">
         <div className="flex items-center gap-4 flex-1">
 
           <div 
             className="w-14 h-14 rounded-full shadow-[inset_0_-4px_8px_rgba(0,0,0,0.1),_0_8px_16px_rgba(0,0,0,0.05)] flex items-center justify-center text-2xl flex-shrink-0"
-            style={{ background: `radial-gradient(circle at 30% 30%, #ffffff, ${moodColor})` }}
+            style={{ background: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4), ${moodColor})` }}
           >
             <img src={moodImg} alt={moodLabel} className="w-8 h-8 object-contain drop-shadow-sm" />
           </div>
           <div className="flex-1">
-            <h3 className="font-bold text-xl text-[#3d5a0f]">{moodLabel}</h3>
-            <p className="text-[15px] font-medium text-[#5c7a2a]">{reason}</p>
-            <div className="flex items-center gap-1.5 mt-1.5 text-xs font-semibold text-[#7a9a4a]">
+            <h3 className="font-bold text-xl text-[color:var(--text-name)]">{moodLabel}</h3>
+            <p className="text-[15px] font-medium text-[color:var(--text-primary)]">{reason}</p>
+            <div className="flex items-center gap-1.5 mt-1.5 text-xs font-semibold text-[color:var(--text-muted)]">
               <Clock size={12} strokeWidth={2.5}/>
               <span>{time}</span>
             </div>
@@ -46,26 +46,26 @@ export default function JournalCard({ moodColor, moodImg, moodLabel, time, reaso
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); setConfirmDelete(false); }}
-                className="p-1.5 rounded-full hover:bg-white transition-colors"
+                className="p-1.5 rounded-full hover:bg-[color:var(--bg-card-hover)] transition-colors"
               >
-                <X size={14} className="text-[#7a9a4a]" />
+                <X size={14} className="text-[color:var(--text-primary)]" />
               </button>
             </div>
           ) : (
             <>
               <button 
                 onClick={(e) => { e.stopPropagation(); setIsOpen(!isOpen); }}
-                className="p-2.5 bg-[#f0f8e3] rounded-full hover:bg-[#e2f4c6] transition-colors shadow-sm"
+                className="p-2.5 bg-[color:var(--bg-card-hover)] rounded-full hover:bg-[color:var(--accent-bg)] transition-colors shadow-sm"
               >
-                <MoreHorizontal size={20} className="text-[#5c7a2a]" />
+                <MoreHorizontal size={20} className="text-[color:var(--text-primary)]" />
               </button>
               {onDelete && (
                 <button 
                   onClick={(e) => { e.stopPropagation(); setConfirmDelete(true); }}
-                  className="p-2.5 bg-[#f0f8e3] rounded-full hover:bg-red-50 transition-colors shadow-sm group"
+                  className="p-2.5 bg-[color:var(--bg-card-hover)] rounded-full hover:bg-red-500/20 transition-colors shadow-sm group"
                   title="Delete entry"
                 >
-                  <Trash2 size={18} className="text-[#7a9a4a] group-hover:text-red-500 transition-colors" />
+                  <Trash2 size={18} className="text-[color:var(--text-muted)] group-hover:text-red-500 transition-colors" />
                 </button>
               )}
             </>
@@ -82,9 +82,9 @@ export default function JournalCard({ moodColor, moodImg, moodLabel, time, reaso
             exit={{ opacity: 0, height: 0, marginTop: 0 }}
             className="overflow-hidden"
           >
-            <div className="pt-4 border-t border-[#e2f4c6] relative">
-              <BookOpen size={16} className="text-[#BED773] absolute top-5 right-2 opacity-20" />
-              <p className="text-[#5c7a2a] leading-relaxed text-[15px]">
+            <div className="pt-4 border-t border-[color:var(--border-card)] relative">
+              <BookOpen size={16} className="text-[color:var(--text-muted)] absolute top-5 right-2 opacity-20" />
+              <p className="text-[color:var(--text-primary)] leading-relaxed text-[15px]">
                 {journalEntry || "No detailed thoughts written for this entry."}
               </p>
             </div>

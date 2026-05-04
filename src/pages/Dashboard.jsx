@@ -1,7 +1,9 @@
 import { apiFetch } from "../utils/api";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useNavigate, NavLink } from "react-router-dom";
-import { Bell, Settings, ArrowRight, Zap, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, Zap, ChevronLeft, ChevronRight, Settings } from "lucide-react";
+import DashboardNav from "../components/DashboardNav";
+import { useTheme } from "../context/ThemeContext";
 
 const API_BASE = "http://localhost:5000/api";
 const SERVER = "http://localhost:5000";
@@ -15,6 +17,8 @@ function getGreeting() {
 
 export default function Dashboard() {
   const nav = useNavigate();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [userName, setUserName] = useState("User");
   const [userAvatar, setUserAvatar] = useState("");
   const [moodEntries, setMoodEntries] = useState([]);
@@ -103,7 +107,7 @@ export default function Dashboard() {
     const negPercent = total > 0 ? Math.round((neg / total) * 100) : 0;
     return {
       segments: [
-        { id: "positive", label: "Positive", color: "#6b9e1f", count: pos, percent: posPercent },
+        { id: "positive", label: "Positive", color: "var(--accent)", count: pos, percent: posPercent },
         { id: "negative", label: "Negative", color: "#e07460", count: neg, percent: negPercent },
       ],
       positivePercent: posPercent,
@@ -183,60 +187,22 @@ export default function Dashboard() {
   ];
 
   return (
-    <div className="min-h-screen font-sans relative overflow-x-hidden" style={{ background: "linear-gradient(135deg, #f6fae8 0%, #edf5d8 30%, #e8f2cc 60%, #f0f7e0 100%)" }}>
+    <div className="min-h-screen font-sans relative overflow-x-hidden transition-colors duration-500" style={{ background: 'var(--bg-page)' }}>
 
-      <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-white/50 to-transparent pointer-events-none z-0"></div>
-      <div className="absolute -top-40 -right-40 w-96 h-96 bg-[#BED773]/15 rounded-full blur-[100px] pointer-events-none z-0"></div>
-      <div className="absolute bottom-40 -left-40 w-96 h-96 bg-[#E2F4C6]/30 rounded-full blur-[100px] pointer-events-none z-0"></div>
-      <div className="absolute top-1/2 right-20 w-64 h-64 bg-[#d2eba1]/15 rounded-full blur-[80px] pointer-events-none z-0"></div>
+      <div className="absolute top-0 left-0 w-full h-96 pointer-events-none z-0" style={{ background: isDark ? 'linear-gradient(to bottom, rgba(10,18,5,0.5), transparent)' : 'linear-gradient(to bottom, rgba(255,255,255,0.5), transparent)' }}></div>
+      <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full blur-[100px] pointer-events-none z-0" style={{ background: 'var(--glow-1)' }}></div>
+      <div className="absolute bottom-40 -left-40 w-96 h-96 rounded-full blur-[100px] pointer-events-none z-0" style={{ background: 'var(--glow-2)' }}></div>
+      <div className="absolute top-1/2 right-20 w-64 h-64 rounded-full blur-[80px] pointer-events-none z-0" style={{ background: 'var(--glow-3)' }}></div>
 
-      <header className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6">
-        <div className="flex items-center justify-between">
-          <span className="text-xl font-black text-slate-800 tracking-tight">humanOS</span>
-
-          <nav className="hidden md:flex items-center gap-1 bg-white/40 backdrop-blur-xl border border-white/50 rounded-full px-2 py-1.5 shadow-sm">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                className={({ isActive }) =>
-                  `px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 ${
-                    isActive
-                      ? "bg-white text-slate-800 shadow-sm"
-                      : "text-slate-500 hover:text-slate-800"
-                  }`
-                }
-              >
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <button className="w-10 h-10 bg-white/50 backdrop-blur-xl border border-white/50 rounded-full flex items-center justify-center shadow-sm hover:bg-white transition-all">
-              <Bell size={18} className="text-slate-500" />
-            </button>
-            <button onClick={() => nav("/profile")} className="w-10 h-10 bg-white/50 backdrop-blur-xl border border-white/50 rounded-full flex items-center justify-center shadow-sm hover:bg-white transition-all">
-              <Settings size={18} className="text-slate-500" />
-            </button>
-            <button onClick={() => nav("/profile")} className="w-10 h-10 bg-[#c5df8b] rounded-full flex items-center justify-center shadow-sm hover:bg-[#b4d455] transition-all overflow-hidden">
-              {userAvatar ? (
-                <img src={userAvatar} alt="Profile" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-              ) : (
-                <span className="text-white font-bold text-sm">{userName.charAt(0).toUpperCase()}</span>
-              )}
-            </button>
-          </div>
-        </div>
-      </header>
+      <DashboardNav />
 
       <main className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 mt-8 pb-6">
 
         <div className="mb-10">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-800 leading-tight">
-            {getGreeting()}, <span className="italic" style={{ fontFamily: "Georgia, serif", color: "#36510aff"  }}>{userName}</span> <span className="text-2xl"></span>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight" style={{ color: 'var(--text-heading)' }}>
+            {getGreeting()}, <span className="italic" style={{ fontFamily: "Georgia, serif", color: 'var(--text-name)' }}>{userName}</span> <span className="text-2xl"></span>
           </h1>
-          <p className="text-slate-500 mt-2 text-base font-medium max-w-lg">{subtitles[0]}</p>
+          <p className="mt-2 text-base font-medium max-w-lg" style={{ color: 'var(--text-secondary)' }}>{subtitles[0]}</p>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-10">
@@ -284,12 +250,12 @@ export default function Dashboard() {
         <div className="mb-10">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
             <div>
-              <span className="inline-block px-3 py-1 bg-[#e2f4c6] text-[#5c8a1a] text-xs font-bold rounded-full uppercase tracking-wider mb-2">Consistent Growth</span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800">Weekly Equilibrium</h2>
+              <span className="inline-block px-3 py-1 text-xs font-bold rounded-full uppercase tracking-wider mb-2" style={{ background: 'var(--accent-bg)', color: 'var(--accent-muted)' }}>Consistent Growth</span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold" style={{ color: 'var(--text-heading)' }}>Weekly Equilibrium</h2>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={() => nav("/share")} className="px-4 py-2 text-sm font-semibold text-slate-600 bg-white/60 backdrop-blur-md border border-white/60 rounded-full hover:bg-white transition-all shadow-sm">Export PDF</button>
-              <button onClick={() => nav("/share")} className="px-4 py-2 text-sm font-bold text-white bg-[#3d5a0f] rounded-full hover:bg-[#2d4408] transition-all shadow-sm">Share Journey</button>
+              <button onClick={() => nav("/share")} className="px-4 py-2 text-sm font-semibold rounded-full transition-all" style={{ color: 'var(--text-secondary)', background: 'var(--bg-card)', backdropFilter: 'blur(12px)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-sm)' }}>Export PDF</button>
+              <button onClick={() => nav("/share")} className="px-4 py-2 text-sm font-bold text-white rounded-full transition-all shadow-sm" style={{ background: 'var(--accent)', color: isDark ? 'rgba(0, 0, 0, 1)' : 'rgba(61,90,15,0.7)' }}>Share Journey</button>
             </div>
           </div>
 
@@ -298,22 +264,22 @@ export default function Dashboard() {
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-[#3d5a0f]/10 flex items-center justify-center text-lg">✨</div>
                 <div>
-                  <h4 className="font-extrabold text-[#3d5a0f] text-sm">Time to Reflect & Share!</h4>
-                  <p className="text-xs font-semibold text-[#5c8a1a] mt-0.5">The week is wrapping up. Check your progress and share your journey.</p>
+                  <h4 className="font-extrabold text-sm" style={{ color: 'var(--text-heading)' }}>Time to Reflect & Share!</h4>
+                  <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-secondary)' }}>The week is wrapping up. Check your progress and share your journey.</p>
                 </div>
               </div>
-              <button onClick={() => nav("/share")} className="whitespace-nowrap px-4 py-2 text-xs font-bold text-white bg-[#5c8a1a] rounded-full shadow-sm hover:bg-[#486b14] transition-all w-full sm:w-auto">
+              <button onClick={() => nav("/share")} className="whitespace-nowrap px-4 py-2 text-xs font-bold text-white rounded-full shadow-sm hover:opacity-90 transition-all w-full sm:w-auto" style={{ background: 'var(--accent)' }}>
                 Share Progress
               </button>
             </div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white/50 backdrop-blur-xl border border-white/50 rounded-[24px] p-6 shadow-sm">
+            <div className="backdrop-blur-xl rounded-[24px] p-6" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-sm)' }}>
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-bold text-slate-800">Mood Distribution</h3>
-                <button className="w-8 h-8 rounded-full bg-white/80 flex items-center justify-center shadow-sm hover:bg-white transition-all">
-                  <Settings size={14} className="text-slate-400" />
+                <h3 className="text-lg font-bold" style={{ color: 'var(--text-heading)' }}>Mood Distribution</h3>
+                <button className="w-8 h-8 rounded-full flex items-center justify-center transition-all" style={{ background: 'var(--bg-card-hover)', boxShadow: 'var(--shadow-sm)' }}>
+                  <Settings size={14} style={{ color: 'var(--text-muted)' }} />
                 </button>
               </div>
               <div className="flex flex-col items-center">
@@ -322,7 +288,7 @@ export default function Dashboard() {
                   {moodEntries.length === 0 ? (
                     <span className="text-xs font-semibold text-slate-400">No entries this month</span>
                   ) : moodGroups.positivePercent >= 50 ? (
-                    <Legend color="#6b9e1f" label="Positive" />
+                    <Legend color="var(--accent)" label="Positive" />
                   ) : (
                     <Legend color="#e07460" label="Negative" />
                   )}
@@ -330,13 +296,13 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="bg-white/50 backdrop-blur-xl border border-white/50 rounded-[24px] p-6 shadow-sm">
+            <div className="backdrop-blur-xl rounded-[24px] p-6" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-sm)' }}>
               <div className="flex items-center justify-between mb-2">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-800">Focus Hours</h3>
-                  <p className="text-xs text-slate-400 font-medium mt-1">Deep work activity per day</p>
+                  <h3 className="text-lg font-bold" style={{ color: 'var(--text-heading)' }}>Focus Hours</h3>
+                  <p className="text-xs font-medium mt-1" style={{ color: 'var(--text-muted)' }}>Deep work activity per day</p>
                 </div>
-                <span className="text-[10px] font-bold text-[#5c8a1a] bg-[#edf5e1] px-3 py-1.5 rounded-full uppercase tracking-widest">This Week</span>
+                <span className="text-[10px] font-bold px-3 py-1.5 rounded-full uppercase tracking-widest" style={{ color: 'var(--accent-muted)', background: 'var(--accent-bg-subtle)' }}>This Week</span>
               </div>
               <div className="flex items-end justify-between mt-6" style={{ height: 160, gap: '2%' }}>
                 {weeklyFocusData.map((d, i) => {
@@ -351,7 +317,7 @@ export default function Dashboard() {
                             height: `${(d.lastWeekHours / maxFocusHours) * 130}px`,
                             width: "100%",
                             maxWidth: "40px",
-                            background: "#cbe0baff",
+                            background: 'var(--bar-bg)',
                             minHeight: d.lastWeekHours > 0 ? "8px" : "0px",
                           }}
                         />
@@ -362,12 +328,12 @@ export default function Dashboard() {
                             height: `${(d.hours / maxFocusHours) * 130}px`,
                             width: "100%",
                             maxWidth: "40px",
-                            background: "#3e620d",
+                            background: 'var(--bar-fg)',
                             minHeight: d.hours > 0 ? "8px" : "0px",
                           }}
                         />
                       </div>
-                      <span className={`text-[10px] font-bold uppercase transition-colors ${isToday ? "text-[#5c8a1a]" : "text-slate-400"}`}>
+                      <span className="text-[10px] font-bold uppercase transition-colors" style={{ color: isToday ? 'var(--text-heading)' : 'var(--text-muted)' }}>
                         {d.day}
                       </span>
                     </div>
@@ -379,19 +345,20 @@ export default function Dashboard() {
         </div>
 
         <div className="mb-10">
-          <h2 className="text-xl font-bold text-slate-800 mb-4">Quick Access</h2>
+          <h2 className="text-xl font-bold mb-4" style={{ color: 'var(--text-heading)' }}>Quick Access</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {quickAccess.map((item) => (
               <button
                 key={item.label}
                 onClick={() => nav(item.to)}
-                className="group bg-white/50 backdrop-blur-xl border border-white/50 rounded-2xl p-4 flex items-center gap-3 shadow-sm hover:bg-white hover:shadow-md transition-all text-left"
+                className="group backdrop-blur-xl rounded-2xl p-4 flex items-center gap-3 transition-all text-left"
+                style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-sm)' }}
               >
                 <span className="w-9 h-9 rounded-full flex items-center justify-center text-lg" style={{ background: `${item.color}20` }}>
                   {item.icon}
                 </span>
-                <span className="text-sm font-bold text-slate-700 flex-1">{item.label}</span>
-                <ArrowRight size={16} className="text-slate-300 group-hover:text-slate-500 group-hover:translate-x-0.5 transition-all" />
+                <span className="text-sm font-bold flex-1" style={{ color: 'var(--text-primary)' }}>{item.label}</span>
+                <ArrowRight size={16} style={{ color: 'var(--text-muted)' }} />
               </button>
             ))}
           </div>
@@ -402,19 +369,18 @@ export default function Dashboard() {
 
         <div
           className="rounded-[28px] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md"
-          style={{
-            background: "linear-gradient(135deg, #d4e8a0 0%, #c0dc70 40%, #a8cf50 100%)",
-          }}
+          style={{ background: 'var(--cta-gradient)' }}
         >
           <div>
-            <p className="text-xs font-bold text-[#3d5a0f]/70 uppercase tracking-widest mb-1">Keep showing up 🌿</p>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-[#2d4408] leading-snug max-w-md">
+            <p className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: isDark ? 'rgba(255, 255, 255, 0.9)' : 'rgba(61,90,15,0.7)' }}>Keep showing up 🌿</p>
+            <h3 className="text-xl sm:text-2xl font-extrabold leading-snug max-w-md" style={{ color: isDark ? '#d4e8b8' : '#2d4408' }}>
               Consistency is the secret<br />ingredient to your success.
             </h3>
           </div>
           <button
             onClick={() => nav("/focus")}
-            className="px-6 py-3 bg-[#3d5a0f] text-white font-bold rounded-full shadow-lg hover:bg-[#2d4408] transition-all whitespace-nowrap text-sm"
+            className="px-6 py-3 text-white font-bold rounded-full shadow-lg transition-all whitespace-nowrap text-sm"
+           style={{ background: 'var(--accent)', color: isDark ? 'rgba(0, 0, 0, 1)' : 'rgba(61,90,15,0.7)' }}
           >
             Start Focusing
           </button>
@@ -441,15 +407,20 @@ function StatCard({ label, value, sub, icon, type, donutPercent, highlighted, mo
   return (
     <>
     <div
-      className={`rounded-[20px] p-4 sm:p-5 flex flex-col justify-between shadow-sm border transition-all ${
+      className={`rounded-[24px] p-4 sm:p-5 flex flex-col justify-between transition-all ${
         highlighted
-          ? "bg-[#c5df8b] border-[#b4d455]/60 text-white"
-          : "bg-white/50 backdrop-blur-xl border-white/50"
+          ? "text-white"
+          : "backdrop-blur-xl"
       }`}
-      style={{ minHeight: 140 }}
+      style={{
+        background: highlighted ? 'var(--accent-surface)' : 'var(--bg-card)',
+        border: highlighted ? '1px solid var(--accent-surface)' : '1px solid var(--border-card)',
+        boxShadow: 'var(--shadow-sm)',
+        minHeight: 140,
+      }}
     >
       <div className="flex items-center justify-between mb-3">
-        <span className={`text-xs font-bold ${highlighted ? "text-white/90" : "text-slate-500"}`}>
+        <span className={`text-xs font-bold ${highlighted ? "text-white/90" : ""}`} style={{ color: highlighted ? undefined : 'var(--text-secondary)' }}>
           {label}
         </span>
         {icon && <span className="text-base">{icon}</span>}
@@ -458,28 +429,28 @@ function StatCard({ label, value, sub, icon, type, donutPercent, highlighted, mo
       {type === "donut" && (
         <div className="flex flex-col items-start">
           <MiniDonut percent={donutPercent || 0} size={48} />
-          <span className="text-xs text-slate-400 mt-2 font-medium">{sub}</span>
+          <span className="text-xs mt-2 font-medium" style={{ color: 'var(--text-muted)' }}>{sub}</span>
         </div>
       )}
 
       {type === "highlight" && (
         <div>
-          <span className={`text-3xl sm:text-4xl font-black ${highlighted ? "text-white" : "text-slate-800"}`}>{value}</span>
-          <p className={`text-xs mt-1 font-medium ${highlighted ? "text-white/80" : "text-slate-400"}`}>{sub}</p>
+          <span className={`text-3xl sm:text-4xl font-black ${highlighted ? "text-white" : ""}`} style={{ color: highlighted ? undefined : 'var(--text-heading)' }}>{value}</span>
+          <p className={`text-xs mt-1 font-medium ${highlighted ? "text-white/80" : ""}`} style={{ color: highlighted ? undefined : 'var(--text-muted)' }}>{sub}</p>
         </div>
       )}
 
       {type === "plain" && (
         <div>
-          <span className="text-3xl sm:text-4xl font-black text-slate-800">{value}</span>
-          <p className="text-xs mt-1 text-slate-400 font-medium">{sub}</p>
+          <span className="text-3xl sm:text-4xl font-black" style={{ color: 'var(--text-heading)' }}>{value}</span>
+          <p className="text-xs mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>{sub}</p>
         </div>
       )}
 
       {type === "mood-bar" && (
         <div>
           <div className="flex items-center justify-between mt-2 mb-1">
-            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Goal: {dailyGoal || 4}</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Goal: {dailyGoal || 4}</span>
             <button 
               className="text-[10px] text-[#5c8a1a] hover:underline font-bold" 
               onClick={() => {
@@ -503,16 +474,16 @@ function StatCard({ label, value, sub, icon, type, donutPercent, highlighted, mo
               />
             ))}
           </div>
-          <p className="text-xs mt-2 text-slate-400 font-medium">{sub}</p>
+          <p className="text-xs mt-2 font-medium" style={{ color: 'var(--text-muted)' }}>{sub}</p>
         </div>
       )}
     </div>
 
     {isModalOpen && (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-        <div className="bg-white rounded-3xl p-6 w-full max-w-sm shadow-xl border border-white/50 animate-in zoom-in-95 duration-200">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200" style={{ background: 'rgba(0,0,0,0.4)' }}>
+        <div className="rounded-3xl p-6 w-full max-w-sm shadow-xl animate-in zoom-in-95 duration-200" style={{ background: 'var(--bg-card-solid)', border: '1px solid var(--border-card)', backdropFilter: 'blur(20px)' }}>
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-bold text-slate-800">Daily Mood Goal</h3>
+            <h3 className="text-xl font-bold" style={{ color: 'var(--text-heading)' }}>Daily Mood Goal</h3>
             <button 
               onClick={() => setIsModalOpen(false)}
               className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
@@ -559,7 +530,7 @@ function MiniDonut({ percent, size = 48 }) {
   const offset = circ - (percent / 100) * circ;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(200,210,190,0.3)" strokeWidth={4} />
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--border-card)" strokeWidth={4} />
       <circle
         cx={size/2} cy={size/2} r={r}
         fill="none" stroke="#6b9e1f" strokeWidth={4}
@@ -568,7 +539,7 @@ function MiniDonut({ percent, size = 48 }) {
         transform={`rotate(-90 ${size/2} ${size/2})`}
         style={{ transition: "stroke-dashoffset 1s ease" }}
       />
-      <text x={size/2} y={size/2 + 4} textAnchor="middle" fontSize={12} fontWeight="800" fill="#3d5a0f">
+      <text x={size/2} y={size/2 + 4} textAnchor="middle" fontSize={12} fontWeight="800" fill="var(--accent)">
         {percent}%
       </text>
     </svg>
@@ -608,7 +579,7 @@ function MultiDonutChart({ segments }) {
   return (
     <div className="relative">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(200,210,190,0.25)" strokeWidth={stroke} />
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--border-card)" strokeWidth={stroke} />
         {arcs.map((arc) => {
           const isHidden = (isPositiveDominant && arc.id === "negative") || (!isPositiveDominant && arc.id === "positive");
           return (
@@ -629,13 +600,13 @@ function MultiDonutChart({ segments }) {
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         {total === 0 ? (
           <>
-            <span className="text-2xl font-black text-slate-800">0 entries</span>
-            <span className="text-xs font-semibold mt-1 text-slate-400">Log your mood</span>
+            <span className="text-2xl font-black" style={{ color: 'var(--text-heading)' }}>0 entries</span>
+            <span className="text-xs font-semibold mt-1" style={{ color: 'var(--text-muted)' }}>Log your mood</span>
           </>
         ) : (
           <>
-            <span className={`text-3xl font-black ${displayColor}`}>{displayPercent}%</span>
-            <span className={`text-xs font-semibold mt-1 ${isPositiveDominant ? "text-slate-400" : "text-[#e07460]/80"}`}>{displayLabel}</span>
+            <span className={`text-3xl font-black ${displayColor}`} style={{ color: 'var(--text-heading)' }}>{displayPercent}%</span>
+            <span className={`text-xs font-bold mt-1`} style={{ color: 'var(--text-muted)' }}>{displayLabel}</span>
           </>
         )}
       </div>
@@ -648,7 +619,7 @@ function Legend({ color, label }) {
   return (
     <div className="flex items-center gap-1.5">
       <div className="w-2.5 h-2.5 rounded-full" style={{ background: color }} />
-      <span className="text-xs font-semibold text-slate-500">{label}</span>
+      <span className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>{label}</span>
     </div>
   );
 }
@@ -680,12 +651,13 @@ function VisionCarousel({ pins, onNavigate }) {
     <div className="mb-10">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <span className="inline-block px-3 py-1 bg-[#e2f4c6] text-[#5c8a1a] text-xs font-bold rounded-full uppercase tracking-wider mb-2">Dream Board</span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800">Vision Board </h2>
+          <span className="inline-block px-3 py-1 text-xs font-bold rounded-full uppercase tracking-wider mb-2" style={{ background: 'var(--accent-bg)', color: 'var(--accent-muted)' }}>Dream Board</span>
+          <h2 className="text-2xl sm:text-3xl font-extrabold" style={{ color: 'var(--text-heading)' }}>Vision Board </h2>
         </div>
         <button
           onClick={onNavigate}
-          className="px-4 py-2 text-sm font-bold text-[#3d5a0f] bg-white/60 backdrop-blur-md border border-white/60 rounded-full hover:bg-white transition-all shadow-sm flex items-center gap-2"
+          className="px-4 py-2 text-sm font-bold backdrop-blur-md rounded-full transition-all flex items-center gap-2"
+          style={{ color: 'var(--accent)', background: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-sm)' }}
         >
           Open Board <ArrowRight size={14} />
         </button>
@@ -695,8 +667,9 @@ function VisionCarousel({ pins, onNavigate }) {
         onClick={handlePreviewClick}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        className="relative rounded-[24px] bg-white/40 backdrop-blur-md border border-white/50 shadow-sm p-4 cursor-pointer overflow-hidden transition-all duration-500"
+        className="relative rounded-[24px] backdrop-blur-md p-4 cursor-pointer overflow-hidden transition-all duration-500"
         style={{ 
+          background: 'var(--bg-glass)', border: '1px solid var(--border-glass)', boxShadow: 'var(--shadow-sm)',
           transform: isAnimating ? 'scale(1.05)' : isHovered ? 'scale(1.01)' : 'scale(1)',
           opacity: isAnimating ? 0 : 1,
           transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
@@ -766,6 +739,8 @@ function VisionCarousel({ pins, onNavigate }) {
 function FooterBranding() {
   const footerRef = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -780,8 +755,8 @@ function FooterBranding() {
 
   return (
     <div ref={footerRef} className="relative z-10 mt-4">
-      <div className="relative overflow-hidden pt-10 pb-12 bg-gradient-to-b from-transparent via-[#d6e8b0]/30 to-[#c5df8b]/25">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-48 bg-[#b4d455]/10 rounded-full blur-[120px] pointer-events-none"></div>
+      <div className="relative overflow-hidden pt-10 pb-12" style={{ background: 'linear-gradient(to bottom, transparent, var(--glow-2), var(--glow-3))' }}>
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-48 bg-[#b4d455]/ rounded-full blur-[120px] pointer-events-none"></div>
         <div className="absolute bottom-0 right-1/4 w-60 h-60 bg-[#a4cc49]/8 rounded-full blur-[80px] pointer-events-none"></div>
 
         <div className="relative flex items-center justify-center overflow-hidden select-none" style={{ height: '180px' }}>
@@ -791,13 +766,13 @@ function FooterBranding() {
               fontWeight: 900,
               letterSpacing: '-0.03em',
               lineHeight: 1,
-              background: 'linear-gradient(180deg, rgba(100,150,20,0.35) 0%, rgba(139,187,39,0.18) 100%)',
+              background: 'linear-gradient(180deg, var(--accent) 0%, transparent 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
               userSelect: 'none',
               transform: isVisible ? 'translateY(0)' : 'translateY(80px)',
-              opacity: isVisible ? 1 : 0,
+              opacity: isVisible ? (isDark ? 0.3 : 0.6) : 0,
               transition: 'transform 1.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 2s ease',
             }}
           >
@@ -807,18 +782,18 @@ function FooterBranding() {
           <div
             className="absolute bottom-0 left-0 w-full pointer-events-none"
             style={{
-              height: '30%',
-              backdropFilter: 'blur(6px)',
-              WebkitBackdropFilter: 'blur(6px)',
-              maskImage: 'linear-gradient(to bottom, transparent 0%, black 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 100%)',
-              background: 'linear-gradient(to bottom, transparent 0%, rgba(228,241,205,0.6) 40%, rgba(228,241,205,0.95) 100%)',
+              height: '40%',
+              backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
+              background: 'var(--bg-page)',
+              maskImage: 'linear-gradient(to bottom, transparent 0%, black 80%, black 100%)',
+              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 80%, black 100%)',
             }}
           />
         </div>
 
         <div className="text-center mt-4">
-          <span className="text-xs font-medium text-slate-400">humanOS © {new Date().getFullYear()}</span>
+          <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>humanOS © {new Date().getFullYear()}</span>
         </div>
       </div>
     </div>

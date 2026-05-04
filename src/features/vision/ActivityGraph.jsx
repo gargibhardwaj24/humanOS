@@ -52,21 +52,21 @@ export default function ActivityGraph({ heatmapTrigger }) {
   }, [heatmapTrigger]);
   
   const getColor = (count) => {
-    if (count === 0) return 'bg-[#dbebd5] opacity-60 border border-[#cbe4c0]'; // Very pale
-    if (count === 1) return 'bg-[#b6f06a] border border-[#a0da5a]'; // Bright lime green
-    if (count === 2) return 'bg-[#89d64b] border border-[#76c23d]'; // Mid lime green
-    if (count === 3) return 'bg-[#4f801e] border border-[#3e6815]'; // Dark green
-    return 'bg-[#295a21] border border-[#1b4315]'; // Very dark green
+    if (count === 0) return 'bg-[color:var(--bg-glass)] border border-[color:var(--border-glass)]'; 
+    if (count === 1) return 'bg-[#a3e635] border border-[#84cc16] shadow-[0_0_10px_rgba(163,230,53,0.3)]'; 
+    if (count === 2) return 'bg-[#84cc16] border border-[#65a30d] shadow-[0_0_12px_rgba(132,204,22,0.4)]'; 
+    if (count === 3) return 'bg-[#65a30d] border border-[#4d7c0f] shadow-[0_0_15px_rgba(101,163,13,0.5)]'; 
+    return 'bg-[#4d7c0f] border border-[#3f6212] shadow-[0_0_20px_rgba(77,124,15,0.6)]'; 
   };
 
   return (
     <div className="w-full">
-      <div className="bg-[#eaf5e1] p-6 sm:p-8 rounded-[40px] shadow-sm max-w-5xl mx-auto">
+      <div className="bg-[color:var(--bg-card)] p-6 sm:p-8 rounded-[40px] shadow-sm max-w-5xl mx-auto border border-[color:var(--border-card)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <h3 className="text-[#3c6e25] font-bold text-lg tracking-tight">
+          <h3 className="text-[color:var(--text-name)] font-bold text-lg tracking-tight">
             Concentration Rhythm
           </h3>
-          <span className="text-[#849a7a] font-semibold text-xs uppercase tracking-wider">
+          <span className="text-[color:var(--text-muted)] font-semibold text-xs uppercase tracking-wider">
             Last 30 Days
           </span>
         </div>

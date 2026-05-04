@@ -179,13 +179,13 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #f6fae8 0%, #edf5d8 30%, #e8f2cc 60%, #f0f7e0 100%)',
+      background: 'var(--bg-page)',
       fontFamily: "'Inter', sans-serif",
       display: 'flex', flexDirection: 'column', alignItems: 'center',
       padding: '40px 24px', position: 'relative', overflow: 'hidden'
     }}>
-      <div style={{ position: 'absolute', top: -160, right: -160, width: 384, height: 384, background: 'rgba(190,215,115,0.15)', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', bottom: 160, left: -160, width: 384, height: 384, background: 'rgba(226,244,198,0.3)', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', top: -160, right: -160, width: 384, height: 384, background: 'var(--glow-1)', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', bottom: 160, left: -160, width: 384, height: 384, background: 'var(--glow-2)', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
 
       {/* Back button */}
       <motion.button
@@ -195,10 +195,10 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
           position: 'absolute', top: 32, left: 32, zIndex: 20,
           display: 'flex', alignItems: 'center', gap: 6,
           padding: '10px 18px', borderRadius: 9999,
-          background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(10px)',
-          border: '1px solid rgba(255,255,255,0.6)', cursor: 'pointer',
-          fontSize: 13, fontWeight: 600, color: '#64748b',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+          background: 'var(--bg-glass)', backdropFilter: 'blur(10px)',
+          border: '1px solid var(--bg-glass)', cursor: 'pointer',
+          fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)',
+          boxShadow: '0 2px 8px var(--shadow-sm)'
         }}
       >
         <ArrowLeft size={14} /> Back
@@ -210,16 +210,16 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
       >
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 40 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderRadius: 9999, background: 'rgba(61,90,15,0.1)', marginBottom: 16 }}>
-            <Sparkles size={16} color="#3d5a0f" />
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#3d5a0f' }}>AI Goal Planner</span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderRadius: 9999, background: 'var(--accent-bg)', marginBottom: 16 }}>
+            <Sparkles size={16} color="var(--accent)" />
+            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>AI Goal Planner</span>
           </div>
-          <h1 style={{ fontSize: 36, fontWeight: 800, color: '#1e293b', letterSpacing: '-0.02em', margin: 0, lineHeight: 1.2 }}>
-            {phase === 'goal' && <>What do you want to <span style={{ color: '#3d5a0f', fontStyle: 'italic' }}>achieve</span>?</>}
-            {phase === 'questions' && <>Let's understand your <span style={{ color: '#3d5a0f', fontStyle: 'italic' }}>context</span></>}
-            {phase === 'review' && <>Your personalized <span style={{ color: '#3d5a0f', fontStyle: 'italic' }}>plan</span></>}
+          <h1 style={{ fontSize: 36, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0, lineHeight: 1.2 }}>
+            {phase === 'goal' && <>What do you want to <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>achieve?</span></>}
+            {phase === 'questions' && <>Let's understand your <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>context</span></>}
+            {phase === 'review' && <>Your personalized <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>plan</span></>}
           </h1>
-          <p style={{ fontSize: 14, color: '#64748b', fontWeight: 500, marginTop: 8 }}>
+          <p style={{ fontSize: 14, color: 'var(--text-secondary)', fontWeight: 500, marginTop: 8 }}>
             {phase === 'goal' && 'Describe your goal and AI will craft a tailored execution plan.'}
             {phase === 'questions' && `Question ${activeQuestionIdx + 1} of ${questions.length}`}
             {phase === 'review' && 'Review, customize, and launch your goal.'}
@@ -229,30 +229,30 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
         {/* ═══ PHASE: GOAL INPUT ═══ */}
         {phase === 'goal' && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{
-            background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(255,255,255,0.6)', borderRadius: 28,
-            padding: 32, boxShadow: '0 8px 32px rgba(0,0,0,0.04)'
+            background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
+            border: '1px solid var(--bg-glass)', borderRadius: 28,
+            padding: 32, boxShadow: '0 8px 32px var(--shadow-sm)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-              <div style={{ width: 40, height: 40, borderRadius: 12, background: 'linear-gradient(135deg, #3d5a0f, #6b9e1f)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--cta-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Bot size={20} color="#fff" />
               </div>
               <div>
-                <span style={{ fontSize: 14, fontWeight: 700, color: '#1e293b' }}>AI Assistant</span>
-                <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Name your goal and describe what you want to achieve</p>
+                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>AI Assistant</span>
+                <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0 }}>Name your goal and describe what you want to achieve</p>
               </div>
             </div>
 
             {/* Goal Name */}
-            <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6, display: 'block' }}>Goal Name</label>
+            <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6, display: 'block' }}>Goal Name</label>
             <input
               value={goalName}
               onChange={e => setGoalName(e.target.value)}
               placeholder="e.g. Learn Guitar, DevOps Career, Content Creation"
               style={{
                 width: '100%', padding: '14px 18px', borderRadius: 14,
-                border: '2px solid rgba(197,223,139,0.4)', background: 'rgba(255,255,255,0.6)',
-                outline: 'none', fontSize: 16, fontWeight: 700, color: '#1e293b',
+                border: '2px solid rgba(197,223,139,0.4)', background: 'var(--bg-glass)',
+                outline: 'none', fontSize: 16, fontWeight: 700, color: 'var(--text-primary)',
                 transition: 'border-color 0.2s', boxSizing: 'border-box', marginBottom: 16
               }}
               onFocus={e => e.target.style.borderColor = '#6b9e1f'}
@@ -260,7 +260,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
             />
 
             {/* Goal Description */}
-            <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6, display: 'block' }}>Describe Your Goal briefly</label>
+            <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6, display: 'block' }}>Describe Your Goal briefly</label>
             <textarea
               value={goalInput}
               onChange={e => setGoalInput(e.target.value)}
@@ -268,8 +268,8 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
               rows={3}
               style={{
                 width: '100%', padding: '14px 18px', borderRadius: 14,
-                border: '2px solid rgba(197,223,139,0.4)', background: 'rgba(255,255,255,0.6)',
-                outline: 'none', fontSize: 14, fontWeight: 500, color: '#1e293b',
+                border: '2px solid rgba(197,223,139,0.4)', background: 'var(--bg-glass)',
+                outline: 'none', fontSize: 14, fontWeight: 500, color: 'var(--text-primary)',
                 resize: 'none', lineHeight: 1.6, transition: 'border-color 0.2s',
                 boxSizing: 'border-box'
               }}
@@ -289,8 +289,8 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
               onClick={handleAskQuestions}
               style={{
                 marginTop: 16, width: '100%', padding: '14px 24px', borderRadius: 16,
-                background: (goalName.trim() && goalInput.trim()) ? 'linear-gradient(135deg, #3d5a0f, #6b9e1f)' : '#e2e8f0',
-                border: 'none', color: (goalName.trim() && goalInput.trim()) ? '#fff' : '#94a3b8',
+                background: (goalName.trim() && goalInput.trim()) ? 'var(--cta-gradient)' : '#e2e8f0',
+                border: 'none', color: (goalName.trim() && goalInput.trim()) ? '#fff' : 'var(--text-muted)',
                 fontSize: 15, fontWeight: 700, cursor: (goalName.trim() && goalInput.trim()) ? 'pointer' : 'not-allowed',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 boxShadow: (goalName.trim() && goalInput.trim()) ? '0 8px 24px rgba(61,90,15,0.25)' : 'none',
@@ -311,19 +311,19 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                 transition={{ delay: 0.05 * idx }}
                 onClick={() => setActiveQuestionIdx(idx)}
                 style={{
-                  background: 'rgba(255,255,255,0.5)', backdropFilter: 'blur(10px)',
-                  border: '1px solid rgba(255,255,255,0.5)', borderRadius: 20,
+                  background: 'var(--bg-glass)', backdropFilter: 'blur(10px)',
+                  border: '1px solid var(--bg-glass)', borderRadius: 20,
                   padding: '16px 20px', cursor: 'pointer', transition: 'all 0.2s'
                 }}
-                whileHover={{ scale: 1.01, boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }}
+                whileHover={{ scale: 1.01, boxShadow: '0 4px 16px var(--shadow-sm)' }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                   <Bot size={14} color="#6b9e1f" />
                   <span style={{ fontSize: 12, fontWeight: 600, color: '#6b9e1f' }}>Q{idx + 1}</span>
-                  <Check size={14} color="#4aa02c" style={{ marginLeft: 'auto' }} />
+                  <Check size={14} color="var(--accent)" style={{ marginLeft: 'auto' }} />
                 </div>
-                <p style={{ fontSize: 13, fontWeight: 500, color: '#64748b', margin: '0 0 4px' }}>{q.question}</p>
-                <p style={{ fontSize: 13, fontWeight: 600, color: '#1e293b', margin: 0 }}>{answers[q.id]}</p>
+                <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', margin: '0 0 4px' }}>{q.question}</p>
+                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>{answers[q.id]}</p>
               </motion.div>
             ))}
 
@@ -336,19 +336,19 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                 style={{
-                  background: 'rgba(255,255,255,0.8)', backdropFilter: 'blur(20px)',
-                  border: '1px solid rgba(255,255,255,0.7)', borderRadius: 24,
-                  padding: 28, boxShadow: '0 8px 32px rgba(0,0,0,0.06)'
+                  background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
+                  border: '1px solid var(--bg-glass)', borderRadius: 24,
+                  padding: 28, boxShadow: '0 8px 32px var(--shadow-sm)'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #3d5a0f, #6b9e1f)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--cta-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <Bot size={18} color="#fff" />
                   </div>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: '#3d5a0f' }}>Question {activeQuestionIdx + 1} of {questions.length}</span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>Question {activeQuestionIdx + 1} of {questions.length}</span>
                 </div>
 
-                <p style={{ fontSize: 16, fontWeight: 600, color: '#1e293b', lineHeight: 1.5, margin: '0 0 16px' }}>
+                <p style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.5, margin: '0 0 16px' }}>
                   {questions[activeQuestionIdx]?.question}
                 </p>
 
@@ -362,9 +362,9 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                           onClick={() => setAnswers(prev => ({ ...prev, [questions[activeQuestionIdx].id]: opt }))}
                           style={{
                             padding: '10px 18px', borderRadius: 12,
-                            background: selected ? 'linear-gradient(135deg, #3d5a0f, #6b9e1f)' : 'rgba(255,255,255,0.6)',
+                            background: selected ? 'var(--cta-gradient)' : 'var(--bg-glass)',
                             border: selected ? 'none' : '1px solid rgba(200,210,190,0.5)',
-                            color: selected ? '#fff' : '#1e293b',
+                            color: selected ? '#fff' : 'var(--text-primary)',
                             fontSize: 14, fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s',
                             boxShadow: selected ? '0 4px 12px rgba(61,90,15,0.2)' : 'none'
                           }}
@@ -392,8 +392,8 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                     }}
                     style={{
                       width: '100%', padding: '14px 18px', borderRadius: 14,
-                      border: '2px solid rgba(197,223,139,0.4)', background: 'rgba(255,255,255,0.6)',
-                      outline: 'none', fontSize: 15, fontWeight: 500, color: '#1e293b',
+                      border: '2px solid rgba(197,223,139,0.4)', background: 'var(--bg-glass)',
+                      outline: 'none', fontSize: 15, fontWeight: 500, color: 'var(--text-primary)',
                       transition: 'border-color 0.2s', boxSizing: 'border-box'
                     }}
                     onFocus={e => e.target.style.borderColor = '#6b9e1f'}
@@ -413,9 +413,9 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                   <button
                     onClick={() => activeQuestionIdx > 0 ? setActiveQuestionIdx(prev => prev - 1) : setPhase('goal')}
                     style={{
-                      padding: '10px 18px', borderRadius: 12, background: 'rgba(255,255,255,0.6)',
+                      padding: '10px 18px', borderRadius: 12, background: 'var(--bg-glass)',
                       border: '1px solid rgba(200,210,190,0.4)', cursor: 'pointer',
-                      fontSize: 13, fontWeight: 600, color: '#64748b',
+                      fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)',
                       display: 'flex', alignItems: 'center', gap: 6
                     }}
                   >
@@ -428,9 +428,9 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                       onClick={() => setActiveQuestionIdx(prev => prev + 1)}
                       style={{
                         padding: '10px 20px', borderRadius: 12,
-                        background: answers[questions[activeQuestionIdx]?.id]?.toString().trim() ? 'linear-gradient(135deg, #3d5a0f, #6b9e1f)' : '#e2e8f0',
+                        background: answers[questions[activeQuestionIdx]?.id]?.toString().trim() ? 'var(--cta-gradient)' : '#e2e8f0',
                         border: 'none',
-                        color: answers[questions[activeQuestionIdx]?.id]?.toString().trim() ? '#fff' : '#94a3b8',
+                        color: answers[questions[activeQuestionIdx]?.id]?.toString().trim() ? '#fff' : 'var(--text-muted)',
                         fontSize: 13, fontWeight: 700, cursor: answers[questions[activeQuestionIdx]?.id]?.toString().trim() ? 'pointer' : 'not-allowed',
                         display: 'flex', alignItems: 'center', gap: 6,
                         boxShadow: answers[questions[activeQuestionIdx]?.id]?.toString().trim() ? '0 4px 12px rgba(61,90,15,0.2)' : 'none'
@@ -444,9 +444,9 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                       onClick={handleGeneratePlan}
                       style={{
                         padding: '10px 20px', borderRadius: 12,
-                        background: allQuestionsAnswered ? 'linear-gradient(135deg, #3d5a0f, #6b9e1f)' : '#e2e8f0',
+                        background: allQuestionsAnswered ? 'var(--cta-gradient)' : '#e2e8f0',
                         border: 'none',
-                        color: allQuestionsAnswered ? '#fff' : '#94a3b8',
+                        color: allQuestionsAnswered ? '#fff' : 'var(--text-muted)',
                         fontSize: 13, fontWeight: 700, cursor: allQuestionsAnswered ? 'pointer' : 'not-allowed',
                         display: 'flex', alignItems: 'center', gap: 6,
                         boxShadow: allQuestionsAnswered ? '0 4px 12px rgba(61,90,15,0.2)' : 'none'
@@ -465,7 +465,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                 <div key={idx} onClick={() => { if (idx <= activeQuestionIdx || answers[questions[idx]?.id]) setActiveQuestionIdx(idx); }}
                   style={{
                     width: idx === activeQuestionIdx ? 24 : 8, height: 8, borderRadius: 4,
-                    background: idx < activeQuestionIdx ? '#4aa02c' : idx === activeQuestionIdx ? '#3d5a0f' : 'rgba(200,210,190,0.4)',
+                    background: idx < activeQuestionIdx ? 'var(--accent)' : idx === activeQuestionIdx ? 'var(--accent)' : 'rgba(200,210,190,0.4)',
                     transition: 'all 0.3s', cursor: 'pointer'
                   }}
                 />
@@ -484,38 +484,40 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {/* Title & Description Card */}
               <div style={{
-                background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255,255,255,0.6)', borderRadius: 24, height: 'full',
-                padding: 28, boxShadow: '0 8px 32px rgba(0,0,0,0.04)'
+                background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
+                border: '1px solid var(--bg-glass)', borderRadius: 24,
+                padding: 28, boxShadow: '0 8px 32px var(--shadow-sm)',
+                minHeight: 220
               }}>
-                <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Goal Title</label>
+                <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Goal Title</label>
                 <input value={customTitle} onChange={e => setCustomTitle(e.target.value)}
-                  style={{ width: '100%', padding: '12px 0', border: 'none', background: 'transparent', fontSize: 22, fontWeight: 800, color: '#1e293b', outline: 'none', letterSpacing: '-0.02em', boxSizing: 'border-box' }} />
-                <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: 8, display: 'block' }}>Description</label>
-                <textarea value={customDesc} onChange={e => setCustomDesc(e.target.value)} rows={3}
-                  style={{ width: '100%', height: 'fit-content', padding: '8px 0', border: 'none', background: 'transparent', fontSize: 14, fontWeight: 500, color: '#64748b', outline: 'none', resize: 'none', lineHeight: 1.6, boxSizing: 'border-box' }} />
+                  style={{ width: '100%', padding: '12px 0', border: 'none', background: 'transparent', fontSize: 22, fontWeight: 800, color: 'var(--text-primary)', outline: 'none', letterSpacing: '-0.02em', boxSizing: 'border-box', lineHeight: 1.3, wordBreak: 'break-word' }} />
+                <div style={{ height: 1, background: 'rgba(200,210,190,0.3)', margin: '8px 0 16px' }} />
+                <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block' }}>Description</label>
+                <textarea value={customDesc} onChange={e => setCustomDesc(e.target.value)} rows={5}
+                  style={{ width: '100%', padding: '8px 0', border: 'none', background: 'transparent', fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)', outline: 'none', resize: 'vertical', lineHeight: 1.6, boxSizing: 'border-box', minHeight: 100 }} />
               </div>
 
               {/* Preferences */}
               <div style={{
-                background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255,255,255,0.6)', borderRadius: 24,
-                padding: 28, boxShadow: '0 8px 32px rgba(0,0,0,0.04)'
+                background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
+                border: '1px solid var(--bg-glass)', borderRadius: 24,
+                padding: 28, boxShadow: '0 8px 32px var(--shadow-sm)'
               }}>
-                <h3 style={{ fontSize: 16, fontWeight: 800, color: '#1e293b', margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Sliders size={18} color="#3d5a0f" /> Preferences
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Sliders size={18} color="var(--accent)" /> Preferences
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 700, color: '#64748b', display: 'block', marginBottom: 6 }}>Daily Tasks</label>
+                    <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>Daily Tasks</label>
                     <div style={{ display: 'flex', gap: 6 }}>
                       {[3, 4, 5, 6].map(n => (
                         <button key={n} onClick={() => setPreferences(p => ({ ...p, dailyTaskCount: n }))}
                           style={{
                             flex: 1, padding: '8px 0', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: 'pointer',
-                            background: preferences.dailyTaskCount === n ? 'linear-gradient(135deg, #3d5a0f, #6b9e1f)' : 'rgba(255,255,255,0.5)',
+                            background: preferences.dailyTaskCount === n ? 'var(--cta-gradient)' : 'var(--bg-glass)',
                             border: preferences.dailyTaskCount === n ? 'none' : '1px solid rgba(200,210,190,0.4)',
-                            color: preferences.dailyTaskCount === n ? '#fff' : '#64748b', transition: 'all 0.2s'
+                            color: preferences.dailyTaskCount === n ? '#fff' : 'var(--text-secondary)', transition: 'all 0.2s'
                           }}>
                           {n}
                         </button>
@@ -523,15 +525,15 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                     </div>
                   </div>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 700, color: '#64748b', display: 'block', marginBottom: 6 }}>Effort Level</label>
+                    <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>Effort Level</label>
                     <div style={{ display: 'flex', gap: 6 }}>
                       {['light', 'balanced', 'intense'].map(e => (
                         <button key={e} onClick={() => setPreferences(p => ({ ...p, effortLevel: e }))}
                           style={{
                             flex: 1, padding: '8px 0', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', textTransform: 'capitalize',
-                            background: preferences.effortLevel === e ? 'linear-gradient(135deg, #3d5a0f, #6b9e1f)' : 'rgba(255,255,255,0.5)',
+                            background: preferences.effortLevel === e ? 'var(--cta-gradient)' : 'var(--bg-glass)',
                             border: preferences.effortLevel === e ? 'none' : '1px solid rgba(200,210,190,0.4)',
-                            color: preferences.effortLevel === e ? '#fff' : '#64748b', transition: 'all 0.2s'
+                            color: preferences.effortLevel === e ? '#fff' : 'var(--text-secondary)', transition: 'all 0.2s'
                           }}>
                           {e}
                         </button>
@@ -549,7 +551,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                   display: 'flex', alignItems: 'flex-start', gap: 10
                 }}>
                   <Info size={16} color="#6b9e1f" style={{ marginTop: 2, flexShrink: 0 }} />
-                  <p style={{ fontSize: 13, fontWeight: 500, color: '#3d5a0f', margin: 0, lineHeight: 1.5 }}>{plan.adaptivePhilosophy}</p>
+                  <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--accent)', margin: 0, lineHeight: 1.5 }}>{plan.adaptivePhilosophy}</p>
                 </div>
               )}
             </div>
@@ -558,12 +560,12 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {/* Systems */}
               <div style={{
-                background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255,255,255,0.6)', borderRadius: 24,
-                padding: 28, boxShadow: '0 8px 32px rgba(0,0,0,0.04)'
+                background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
+                border: '1px solid var(--bg-glass)', borderRadius: 24,
+                padding: 28, boxShadow: '0 8px 32px var(--shadow-sm)'
               }}>
-                <h3 style={{ fontSize: 16, fontWeight: 800, color: '#1e293b', margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Target size={18} color="#3d5a0f" /> Action Systems
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Target size={18} color="var(--accent)" /> Action Systems
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {systems.map((sys, idx) => (
@@ -571,7 +573,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                       transition={{ delay: idx * 0.05 }}
                       style={{
                         padding: '16px 20px', borderRadius: 16,
-                        background: sys.enabled ? 'rgba(255,255,255,0.6)' : 'rgba(200,200,200,0.15)',
+                        background: sys.enabled ? 'var(--bg-glass)' : 'rgba(200,200,200,0.15)',
                         border: `1px solid ${sys.enabled ? sys.color + '30' : 'rgba(200,200,200,0.2)'}`,
                         opacity: sys.enabled ? 1 : 0.5, transition: 'all 0.2s'
                       }}
@@ -579,23 +581,23 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <div style={{ width: 10, height: 10, borderRadius: '50%', background: sys.color, flexShrink: 0 }} />
                         <div style={{ flex: 1 }}>
-                          <span style={{ fontSize: 14, fontWeight: 700, color: '#1e293b' }}>{sys.name}</span>
-                          <p style={{ fontSize: 12, color: '#64748b', margin: '2px 0 0', fontWeight: 500 }}>{sys.description}</p>
+                          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{sys.name}</span>
+                          <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '2px 0 0', fontWeight: 500 }}>{sys.description}</p>
                         </div>
                         <span style={{ fontSize: 15, fontWeight: 900, color: sys.color, minWidth: 40, textAlign: 'right' }}>{sys.weight}%</span>
                         <button onClick={() => setSystems(prev => prev.map((s, i) => i === idx ? { ...s, enabled: !s.enabled } : s))}
                           style={{
                             width: 32, height: 32, borderRadius: 8, border: 'none', cursor: 'pointer',
-                            background: sys.enabled ? '#4aa02c20' : 'rgba(200,200,200,0.2)',
+                            background: sys.enabled ? 'var(--accent)20' : 'rgba(200,200,200,0.2)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center'
                           }}>
-                          {sys.enabled ? <Check size={14} color="#4aa02c" strokeWidth={3} /> : <X size={14} color="#94a3b8" />}
+                          {sys.enabled ? <Check size={14} color="var(--accent)" strokeWidth={3} /> : <X size={14} color="var(--text-muted)" />}
                         </button>
                       </div>
                       {/* Editable weight slider */}
                       {sys.enabled && (
                         <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, paddingLeft: 22 }}>
-                          <span style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', minWidth: 48 }}>Weight</span>
+                          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', minWidth: 48 }}>Weight</span>
                           <input
                             type="range" min="5" max="60" value={sys.weight}
                             onChange={e => {
@@ -609,7 +611,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                       {sys.enabled && sys.taskTemplates && (
                         <div style={{ marginTop: 8, paddingLeft: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
                           {sys.taskTemplates.slice(0, 3).map((t, ti) => (
-                            <span key={ti} style={{ fontSize: 12, color: '#94a3b8', fontWeight: 500 }}>• {t.title}</span>
+                            <span key={ti} style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>• {t.title}</span>
                           ))}
                           {sys.taskTemplates.length > 3 && (
                             <span style={{ fontSize: 11, color: '#b0bec5', fontWeight: 500 }}>+{sys.taskTemplates.length - 3} more tasks</span>
@@ -635,7 +637,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                   onClick={handleSave}
                   style={{
                     width: '100%', padding: '18px 24px', borderRadius: 20,
-                    background: saving ? '#94a3b8' : 'linear-gradient(135deg, #3d5a0f, #6b9e1f)',
+                    background: saving ? 'var(--text-muted)' : 'var(--cta-gradient)',
                     border: 'none', color: '#fff', fontSize: 16, fontWeight: 800,
                     cursor: saving ? 'not-allowed' : 'pointer',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
@@ -649,7 +651,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                 <button onClick={() => { setPhase('questions'); setActiveQuestionIdx(questions.length - 1); }}
                   style={{
                     background: 'none', border: 'none', cursor: 'pointer',
-                    fontSize: 13, fontWeight: 600, color: '#64748b',
+                    fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, margin: '0 auto',
                     padding: '8px 16px'
                   }}>

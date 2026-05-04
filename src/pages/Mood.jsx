@@ -3,6 +3,8 @@ import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, ArrowLeft, MoreHorizontal, ChevronLeft, ChevronRight, Bell, Settings } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import DashboardNav from '../components/DashboardNav';
+import { useTheme } from '../context/ThemeContext';
 import MoodScene from '../features/mood/MoodScene';
 import MoodSelector, { MOODS } from '../features/mood/MoodSelector';
 import JournalCard from '../features/mood/JournalCard';
@@ -12,6 +14,8 @@ import MarbleEntryModal from '../features/mood/MarbleEntryModal';
 
 export default function Mood() {
   const nav = useNavigate();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [marbles, setMarbles] = useState([]);
   const [isLidOpen, setIsLidOpen] = useState(false);
   const [pendingDrop, setPendingDrop] = useState(null);
@@ -249,37 +253,15 @@ export default function Mood() {
   const currentYear = viewDate.getFullYear();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f8fafc] via-[#f0f8e3] to-[#e4f1cd] font-sans pb-20 relative overflow-hidden">
+    <div className="min-h-screen font-sans pb-20 relative overflow-hidden transition-colors duration-500" style={{ background: 'var(--bg-page-mood)' }}>
 
-      <header className="relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6">
-        <div className="flex items-center justify-between">
-          <span className="text-xl font-black text-black tracking-tight">humanOS</span>
-
-          <nav className="hidden md:flex items-center gap-1 bg-white/40 backdrop-blur-xl border border-white/50 rounded-full px-2 py-1.5 shadow-sm">
-            <NavLink to="/dashboard" className={({ isActive }) => `px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 ${isActive ? 'bg-white text-[#3d5a0f] shadow-sm' : 'text-[#7a9a4a] hover:text-[#3d5a0f]'}`}>Insights</NavLink>
-            <NavLink to="/mood" className={({ isActive }) => `px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 ${isActive ? 'bg-white text-[#3d5a0f] shadow-sm' : 'text-[#7a9a4a] hover:text-[#3d5a0f]'}`}>Mood</NavLink>
-            <NavLink to="/mood" onClick={() => setIsMonthViewOpen(true)} className="px-5 py-2 rounded-full text-sm font-semibold text-[#7a9a4a] hover:text-[#3d5a0f] transition-all duration-300">Journals</NavLink>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <button className="w-10 h-10 bg-white/50 backdrop-blur-xl border border-white/50 rounded-full flex items-center justify-center shadow-sm hover:bg-white transition-all">
-              <Bell size={18} className="text-[#7a9a4a]" />
-            </button>
-            <button onClick={() => nav('/profile')} className="w-10 h-10 bg-white/50 backdrop-blur-xl border border-white/50 rounded-full flex items-center justify-center shadow-sm hover:bg-white transition-all">
-              <Settings size={18} className="text-[#7a9a4a]" />
-            </button>
-            <button onClick={() => nav('/profile')} className="w-10 h-10 bg-[#c5df8b] rounded-full flex items-center justify-center shadow-sm hover:bg-[#b4d455] transition-all">
-              <span className="text-white font-bold text-sm">{userName.charAt(0).toUpperCase()}</span>
-            </button>
-          </div>
-        </div>
-      </header>
+      <DashboardNav />
 
       <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 mt-6 mb-4">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight" style={{ color: '#000000ff' }}>
-          How are you feeling, <span className="italic" style={{ fontFamily: 'Georgia, serif', color: '#3d5a0f' }}>{userName}?</span>
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight" style={{ color: isDark?'hsla(82, 30%, 83%, 0.79)':'var(--text-heading)' }}>
+          How are you feeling, <span className="italic" style={{ fontFamily: 'Georgia, serif', color: isDark?'rgba(133, 206, 16, 0.9)':'var(--text-name)' }}>{userName}?</span>
         </h1>
-        <p className="mt-2 text-sm sm:text-base font-medium max-w-xl" style={{ color: '#6b8a3a' }}>
+        <p className="mt-2 text-sm sm:text-base font-medium max-w-xl" style={{ color: isDark?'hsla(82, 30%, 83%, 0.79)':'var(--text-secondary)' }}>
           Capture your essence today. Every ripple in your mood is a step toward deeper self-awareness.
         </p>
       </div>
@@ -299,9 +281,9 @@ export default function Mood() {
       </AnimatePresence>
 
 
-      <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-white/60 to-transparent pointer-events-none z-0"></div>
-      <div className="absolute -top-40 -right-40 w-96 h-96 bg-[#BED773]/20 rounded-full blur-[100px] pointer-events-none z-0"></div>
-      <div className="absolute bottom-40 -left-40 w-96 h-96 bg-[#E2F4C6]/40 rounded-full blur-[100px] pointer-events-none z-0"></div>
+      <div className={`absolute top-0 left-0 w-full h-96 bg-gradient-to-b ${isDark ? 'from-transparent' : 'from-white/60'} to-transparent pointer-events-none z-0`}></div>
+      <div className={`absolute -top-40 -right-40 w-96 h-96 rounded-full blur-[100px] pointer-events-none z-0 ${isDark ? 'black/20' : 'bg-[#BED773]/20'}`}></div>
+      <div className={`absolute bottom-40 -left-40 w-96 h-96 rounded-full blur-[100px] pointer-events-none z-0 ${isDark ? 'black/20' : 'bg-[#E2F4C6]/20'}`}></div>
 
 
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 md:mt-16 relative z-0">
@@ -318,8 +300,9 @@ export default function Mood() {
               <MoodScene 
                 marbles={marbles} 
                 isLidOpen={isLidOpen} 
-                hasPendingDrop={!!pendingDrop} 
+                hasPendingDrop={!!pendingDrop}
                 onMarbleClick={handleMarbleClick}
+                isDark={isDark}
               />
             </div>
           </div>
@@ -330,14 +313,14 @@ export default function Mood() {
 
             <div className="flex flex-col sm:flex-row lg:flex-row items-center sm:items-start lg:items-center justify-center lg:justify-start gap-4 p-3 sm:p-4 rounded-3xl backdrop-blur-md">
               <div className="flex items-center gap-1 sm:gap-2">
-                <button onClick={handlePrevMonth} className="p-2 bg-white/60 backdrop-blur-md rounded-xl hover:bg-white shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all border border-white/60">
-                  <ChevronLeft size={20} className="text-[#3d5a0f]" />
+                <button onClick={handlePrevMonth} className="p-2 bg-[color:var(--bg-glass)] backdrop-blur-md rounded-xl hover:bg-[color:var(--bg-card-hover)] shadow-sm transition-all border border-[color:var(--border-glass)]">
+                  <ChevronLeft size={20} className="text-[color:var(--text-name)]" />
                 </button>
-                <h1 className="text-2xl sm:text-3xl lg:text-3xl font-bold text-[#3d5a0f] min-w-[160px] text-center tracking-tight">
+                <h1 style={{color: isDark ? 'hsla(82, 30%, 83%, 0.79)' : 'var(--text-name)'}} className="text-2xl sm:text-3xl lg:text-3xl font-bold text-[#3d5a0f] min-w-[160px] text-center tracking-tight">
                   {currentMonthName} {currentYear}
                 </h1>
-                <button onClick={handleNextMonth} className="p-2 bg-white/60 backdrop-blur-md rounded-xl hover:bg-white shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all border border-white/60">
-                  <ChevronRight size={20} className="text-[#3d5a0f]" />
+                <button onClick={handleNextMonth} className="p-2 bg-[color:var(--bg-glass)] backdrop-blur-md rounded-xl hover:bg-[color:var(--bg-card-hover)] shadow-sm transition-all border border-[color:var(--border-glass)]">
+                  <ChevronRight size={20} className="text-[color:var(--text-name)]" />
                 </button>
               </div>
             </div>
@@ -345,13 +328,13 @@ export default function Mood() {
 
             <div className="space-y-4 px-2">
                <div className="flex items-center justify-between mb-4 lg:mb-6">
-                 <h3 className="text-xl lg:text-2xl font-bold text-[#3d5a0f] flex items-center gap-2">
+                 <h3 style={{color: isDark ? 'hsla(82, 30%, 83%, 0.79)' : 'var(--text-name)'}} className="text-xl lg:text-2xl font-bold text-[#3d5a0f] flex items-center gap-2">
                    This week
-                   <span className="text-sm font-medium bg-white/60 px-2 py-0.5 rounded-lg text-[#7a9a4a] shadow-sm border border-white/50">{thisWeeksEntries.length}</span>
+                   <span className="text-sm font-medium bg-[color:var(--bg-glass)] px-2 py-0.5 rounded-lg text-[color:var(--text-name)] shadow-sm border border-[color:var(--border-glass)]">{thisWeeksEntries.length}</span>
                  </h3>
                  <button 
                    onClick={() => setIsMonthViewOpen(true)}
-                   className="text-sm font-bold text-[#3d5a0f] hover:text-[#2d4408] transition-colors py-1.5 px-4 bg-white/60 hover:bg-white backdrop-blur-md border border-white shadow-sm rounded-xl"
+                   className="text-sm font-bold text-[color:var(--text-name)] hover:text-[color:var(--text-primary)] transition-colors py-1.5 px-4 bg-[color:var(--bg-glass)] hover:bg-[color:var(--bg-card-hover)] backdrop-blur-md border border-[color:var(--border-glass)] shadow-sm rounded-xl"
                  >
                    View full month
                  </button>

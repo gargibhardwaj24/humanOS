@@ -4,16 +4,21 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Square, CheckCircle, Clock, Plus, Target, Check, Briefcase, XCircle, Edit2, Trash2 } from 'lucide-react';
 import FlipClock from '../features/vision/FlipClock';
 import ActivityGraph from '../features/vision/ActivityGraph';
+import DashboardNav from '../components/DashboardNav';
+import { useTheme } from '../context/ThemeContext';
 
 // helper for tags
 const getTag = (name) => {
    const lower = name.toLowerCase();
-   if (lower.includes('brand') || lower.includes('design') || lower.includes('creative') || lower.includes('strategy')) return { label: 'STRATEGIC', bg: 'bg-[#a3e665]', text: 'text-[#31561f]' };
-   if (lower.includes('review') || lower.includes('analyze') || lower.includes('audit')) return { label: 'REVIEW', bg: 'bg-[#d3e3c8]', text: 'text-[#467023]' };
-   return { label: 'FOCUS', bg: 'bg-[#dcead0]', text: 'text-[#31561f]' };
+   if (lower.includes('brand') || lower.includes('design') || lower.includes('creative') || lower.includes('strategy')) return { label: 'STRATEGIC', bg: 'bg-[color:var(--bg-card-hover)]', text: 'text-[color:var(--text-name)]' };
+   if (lower.includes('review') || lower.includes('analyze') || lower.includes('audit')) return { label: 'REVIEW', bg: 'bg-[color:var(--bg-glass)]', text: 'text-[color:var(--text-name)]' };
+   return { label: 'FOCUS', bg: 'bg-[color:var(--bg-glass)]', text: 'text-[color:var(--text-name)]' };
 };
 
 export default function Focus() {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
   const [tasks, setTasks] = useState(() => {
     const saved = localStorage.getItem('focusPendingTasks');
     return saved ? JSON.parse(saved) : [];
@@ -277,13 +282,15 @@ export default function Focus() {
   const minutesDisplay = Math.floor((timeLeft % 3600) / 60);
 
   return (
-    <div className="min-h-screen bg-[#f1f6ea] font-sans pb-20 relative overflow-hidden pt-16 sm:pt-24 selection:bg-[#4f801e] selection:text-white">
+    <div className="min-h-screen font-sans pb-20 relative overflow-hidden transition-colors duration-500 selection:bg-[color:var(--text-name)] selection:text-[color:var(--bg-page-focus)]" style={{ background: 'var(--bg-page-focus)' }}>
 
-      <div className={`w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 z-10 relative transition-all duration-700 ${isFocusMode ? 'blur-md opacity-40 scale-[0.98]' : 'opacity-100 scale-100'}`}>
+      <DashboardNav />
+
+      <div className={`w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 z-10 relative transition-all duration-700 mt-8 ${isFocusMode ? 'blur-md opacity-40 scale-[0.98]' : 'opacity-100 scale-100'}`}>
         
         <div className="text-center mb-16">
-          <h1 className="text-6xl sm:text-7xl lg:text-8xl font-serif italic text-[#31561f] mb-4 tracking-tight leading-none drop-shadow-sm">Deep Work</h1>
-          <p className="text-[#849a7a] italic text-lg sm:text-xl font-serif">Embrace the stillness of focused intention.</p>
+          <h1 className="text-6xl sm:text-7xl lg:text-8xl font-serif italic mb-4 tracking-tight leading-none drop-shadow-sm" style={{ color: 'var(--text-name)' }}>Deep Work</h1>
+          <p className="italic text-lg sm:text-xl font-serif" style={{ color: 'var(--text-secondary)' }}>Embrace the stillness of focused intention.</p>
         </div>
 
         <div className="mb-16 max-w-3xl mx-auto">
@@ -295,43 +302,43 @@ export default function Focus() {
           {/* Left Column: Priority Flow */}
           <div className="lg:col-span-7 flex flex-col space-y-6">
             <div className="flex justify-between items-end mb-2 pl-2">
-               <h2 className="text-3xl font-serif italic text-[#31561f]">Priority Flow</h2>
-               <span className="text-[10px] sm:text-xs uppercase tracking-widest text-[#7c9a72] font-bold mb-1">{pendingTasks.length} REMAINING</span>
+               <h2 className="text-3xl font-serif italic text-[color:var(--text-primary)]">Priority Flow</h2>
+               <span className="text-[10px] sm:text-xs uppercase tracking-widest text-[color:var(--text-name)] font-bold mb-1">{pendingTasks.length} REMAINING</span>
             </div>
 
             <div className="space-y-4">
                {pendingTasks.length === 0 ? (
-                 <div className="text-center bg-white/50 rounded-[32px] p-8 border border-[#dce9d5]">
-                    <p className="text-[#7c9a72] font-medium font-serif italic text-lg">No pending tasks. What's your next focus?</p>
+                 <div className="text-center bg-[color:var(--bg-glass)] rounded-[32px] p-8 border border-[color:var(--border-glass)]">
+                    <p className="text-[color:var(--text-name)] font-medium font-serif italic text-lg">No pending tasks. What's your next focus?</p>
                  </div>
                ) : (
                  pendingTasks.map(task => {
                     const tagInfo = getTag(task.name);
                     return (
-                      <div key={task.id} className="bg-white rounded-[40px] p-5 sm:p-6 flex items-center justify-between shadow-[0_4px_20px_rgba(49,86,31,0.03)] border border-transparent hover:border-[#d5ead0] transition-all group">
+                      <div key={task.id} className="bg-[color:var(--bg-card)] rounded-[40px] p-5 sm:p-6 flex items-center justify-between shadow-sm border border-transparent hover:border-[color:var(--border-card)] transition-all group">
                         <div className="flex items-center gap-4 sm:gap-6">
                             <button 
                               onClick={() => handleStartTask(task.id, task.duration)} 
-                              className="w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 border-[#d5ebd0] hover:border-[#31561f] flex items-center justify-center transition-colors shrink-0 group-hover:bg-[#f3f9ef]"
+                              className="w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 border-[color:var(--border-glass)] hover:border-[color:var(--text-name)] flex items-center justify-center transition-colors shrink-0 group-hover:bg-[color:var(--bg-card-hover)]"
                               title="Start Focus Session"
                             >
-                              <Play className="text-[#31561f] opacity-0 group-hover:opacity-100 transition-opacity ml-0.5" size={14} fill="currentColor" />
+                              <Play className="text-[color:var(--text-name)] opacity-0 group-hover:opacity-100 transition-opacity ml-0.5" size={14} fill="currentColor" />
                             </button>
                             <div>
-                              <h4 className="text-slate-800 text-lg font-serif">{task.name}</h4>
-                              <p className="text-[11px] sm:text-xs text-[#7c9a72] uppercase tracking-wider mt-1">Deep work session: {task.duration} minutes</p>
+                              <h4 className="text-[color:var(--text-primary)] text-lg font-serif">{task.name}</h4>
+                              <p className="text-[11px] sm:text-xs text-[color:var(--text-muted)] uppercase tracking-wider mt-1">Deep work session: {task.duration} minutes</p>
                             </div>
                         </div>
                         
                         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                          <span className={`${tagInfo.bg} ${tagInfo.text} text-[9px] sm:text-[10px] font-bold px-3 py-1.5 rounded-full uppercase tracking-widest hidden sm:block`}>
+                          <span className={`${tagInfo.bg} ${tagInfo.text} text-[9px] sm:text-[10px] font-bold px-3 py-1.5 rounded-full uppercase tracking-widest hidden sm:block border border-[color:var(--border-glass)]`}>
                             {tagInfo.label}
                           </span>
                           
                           {/* Actions on Hover */}
                           <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity gap-1 sm:gap-2">
-                            <button onClick={() => handleEditTask(task)} className="p-1 sm:p-2 text-[#a8bda0] hover:text-[#31561f] transition-colors"><Edit2 size={16} /></button>
-                            <button onClick={() => handleDeleteTask(task.id)} className="p-1 sm:p-2 text-[#a8bda0] hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
+                            <button onClick={() => handleEditTask(task)} className="p-1 sm:p-2 text-[color:var(--text-muted)] hover:text-[color:var(--text-name)] transition-colors"><Edit2 size={16} /></button>
+                            <button onClick={() => handleDeleteTask(task.id)} className="p-1 sm:p-2 text-[color:var(--text-muted)] hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
                           </div>
                         </div>
                       </div>
@@ -342,16 +349,16 @@ export default function Focus() {
 
             {/* Completed Flow */}
             {completedTasks.length > 0 && (
-               <div className="mt-8 pt-8 border-t border-[#d8e6cb]">
-                  <h3 className="text-xl font-serif italic text-[#4b7a32] mb-4 pl-2 opacity-80">Completed Today</h3>
+               <div className="mt-8 pt-8 border-t border-[color:var(--border-glass)]">
+                  <h3 className="text-xl font-serif italic text-[color:var(--text-name)] mb-4 pl-2 opacity-80">Completed Today</h3>
                   <div className="space-y-3">
                      {completedTasks.map(task => (
-                        <div key={task.id} className="bg-white/40 rounded-[32px] p-4 flex items-center justify-between shadow-sm border border-[#eafdcd]/50">
+                        <div key={task.id} className="bg-[color:var(--bg-card)] rounded-[32px] p-4 flex items-center justify-between shadow-sm border border-[color:var(--border-glass)]">
                            <div className="flex items-center gap-4 sm:gap-5">
-                              <div className="w-6 h-6 rounded-full bg-[#e8f1de] flex items-center justify-center shrink-0">
-                                 <Check size={14} className="text-[#649e41]" strokeWidth={3} />
+                              <div className="w-6 h-6 rounded-full bg-[color:var(--bg-glass-strong)] flex items-center justify-center shrink-0">
+                                 <Check size={14} className="text-[color:var(--text-name)]" strokeWidth={3} />
                               </div>
-                              <span className="text-[#7c9a72] font-serif line-through decoration-[#b5cda5] text-base">{task.name}</span>
+                              <span className="text-[color:var(--text-muted)] font-serif line-through decoration-[color:var(--text-name)] text-base">{task.name}</span>
                            </div>
                         </div>
                      ))}
@@ -364,16 +371,16 @@ export default function Focus() {
                   <h3 className="text-xl font-serif italic text-red-500/80 mb-4 pl-2">Abandoned Today</h3>
                   <div className="space-y-3">
                      {abandonedTasks.map(task => (
-                        <div key={task.id} className="bg-red-50/50 rounded-[32px] p-4 flex items-center justify-between border border-red-100/50">
+                        <div key={task.id} className="bg-red-500/10 rounded-[32px] p-4 flex items-center justify-between border border-red-500/20">
                            <div className="flex items-center gap-4 sm:gap-5">
-                              <div className="w-6 h-6 rounded-full bg-red-100 flex items-center justify-center shrink-0">
-                                 <XCircle size={14} className="text-red-500" strokeWidth={3} />
+                              <div className="w-6 h-6 rounded-full bg-red-500/20 flex items-center justify-center shrink-0">
+                                 <XCircle size={14} className="text-red-400" strokeWidth={3} />
                               </div>
-                              <span className="text-red-500/80 font-serif text-base">{task.name}</span>
+                              <span className="text-red-400/80 font-serif text-base">{task.name}</span>
                            </div>
                            <button 
                              onClick={() => handleStartTask(task.id, task.duration)}
-                             className="text-white bg-red-400 hover:bg-red-500 text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wider transition-colors shadow-sm"
+                             className="text-white bg-red-500/80 hover:bg-red-500 text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wider transition-colors shadow-sm"
                            >
                              Retry
                            </button>
@@ -388,47 +395,47 @@ export default function Focus() {
           <div className="lg:col-span-5 flex flex-col space-y-6 relative z-20">
             
             {/* Today's Intent */}
-            <div className="bg-[#416e20] p-8 sm:p-10 rounded-[40px] shadow-sm text-white group relative z-10 transition-transform">
-              <h3 className="text-2xl font-serif italic mb-6 text-[#d9ebd0]">Today's Intent</h3>
-              <p className="text-[17px] font-serif italic text-white/90 leading-relaxed group-hover:text-white transition-colors">
+            <div className="bg-[color:var(--bg-card)] p-8 sm:p-10 rounded-[40px] shadow-sm text-[color:var(--text-primary)] group relative z-10 transition-transform border border-[color:var(--border-card)]">
+              <h3 className="text-2xl font-serif italic mb-6 text-[color:var(--text-name)]">Today's Intent</h3>
+              <p className="text-[17px] font-serif italic text-[color:var(--text-secondary)] leading-relaxed group-hover:text-[color:var(--text-primary)] transition-colors">
                 "Simplicity is the ultimate sophistication. Focus on the core pillars of growth without the noise of distraction."
               </p>
             </div>
 
             {/* "+" Button overlap in mockup between nodes */}
-            <div className="hidden lg:flex absolute right-0 top-[260px] translate-x-4 -translate-y-1/2 z-30 w-14 h-14 bg-[#416e20] text-white rounded-full items-center justify-center shadow-lg border-[6px] border-[#f1f6ea] pointer-events-none">
+            <div className="hidden lg:flex absolute right-0 top-[260px] translate-x-4 -translate-y-1/2 z-30 w-14 h-14 bg-[color:var(--bg-card-hover)] text-[color:var(--text-name)] rounded-full items-center justify-center shadow-lg border-[6px] border-[color:var(--bg-page-focus)] pointer-events-none">
               <Plus size={24} strokeWidth={3} />
             </div>
 
             {/* New Objective */}
-            <div className="bg-[#eff5e9] p-8 sm:p-10 rounded-[40px] shadow-sm border border-[#d6e5cc] relative z-10 mt-2">
-              <h3 className="text-2xl font-serif italic text-[#31561f] mb-6">New Objective</h3>
+            <div className="bg-[color:var(--bg-card)] p-8 sm:p-10 rounded-[40px] shadow-sm border border-[color:var(--border-card)] relative z-10 mt-2">
+              <h3 className="text-2xl font-serif italic text-[color:var(--text-name)] mb-6">New Objective</h3>
               <div className="space-y-4">
                  <input 
                    type="text" 
                    value={newTaskName}
                    onChange={(e) => setNewTaskName(e.target.value)}
                    placeholder="What is your focus?" 
-                   className="w-full bg-white text-slate-700 rounded-full px-6 py-4 outline-none transition-all shadow-sm font-serif italic placeholder:text-slate-300 focus:ring-2 focus:ring-[#8fa747] border-none"
+                   className="w-full bg-[color:var(--bg-glass)] text-[color:var(--text-primary)] rounded-full px-6 py-4 outline-none transition-all shadow-sm font-serif italic placeholder:text-[color:var(--text-muted)] focus:ring-2 focus:ring-[color:var(--text-name)] border-none"
                  />
                  
                  <div className="flex gap-3 pt-2">
                    <button 
                      onClick={handleAddTask}
                      disabled={!newTaskName.trim()}
-                     className="bg-[#416e20] hover:bg-[#31561f] text-white rounded-full px-5 py-4 transition-all shadow-sm cursor-pointer flex-1 disabled:opacity-50 disabled:cursor-not-allowed group">
+                     className="bg-[color:var(--bg-card-hover)] hover:bg-[color:var(--bg-glass-strong)] border border-[color:var(--border-glass)] text-[color:var(--text-primary)] hover:text-[color:var(--text-name)] rounded-full px-5 py-4 transition-all shadow-sm cursor-pointer flex-1 disabled:opacity-50 disabled:cursor-not-allowed group">
                      <span className="font-bold tracking-wide text-[11px] uppercase w-full text-center">Anchor Goal</span>
                    </button>
-                   <div className="flex items-center bg-white rounded-full px-4 py-2 shadow-sm shrink-0 border border-transparent focus-within:border-[#8fa747] focus-within:ring-2 focus-within:ring-[#8fa747]/20 transition-all">
-                       <Clock className="text-[#aebfa1]" size={16} />
+                   <div className="flex items-center bg-[color:var(--bg-glass)] rounded-full px-4 py-2 shadow-sm shrink-0 border border-transparent focus-within:border-[color:var(--text-name)] focus-within:ring-2 focus-within:ring-[color:var(--text-name)]/20 transition-all">
+                       <Clock className="text-[color:var(--text-muted)]" size={16} />
                        <input 
                          type="number" 
                          value={newTaskDuration}
                          onChange={(e) => setNewTaskDuration(Number(e.target.value))}
-                         className="bg-transparent border-none text-[#31561f] outline-none font-bold ml-2 w-10 text-center text-sm"
+                         className="bg-transparent border-none text-[color:var(--text-primary)] outline-none font-bold ml-2 w-10 text-center text-sm"
                          min="1" max="120"
                        />
-                       <span className="text-[#aebfa1] text-[9px] font-bold">MIN</span>
+                       <span className="text-[color:var(--text-muted)] text-[9px] font-bold">MIN</span>
                    </div>
                  </div>
               </div>
@@ -469,11 +476,11 @@ export default function Focus() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#f1f6ea] px-4 overflow-x-hidden overflow-y-auto custom-scrollbar"
+            className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[color:var(--bg-page-focus)] px-4 overflow-x-hidden overflow-y-auto custom-scrollbar"
           >
             {/* Animated Gradient Background */}
             <motion.div 
-               className="absolute inset-0 z-0 opacity-60 mix-blend-multiply fixed"
+               className="absolute inset-0 z-0 opacity-20 mix-blend-screen fixed"
                animate={{ 
                  background: [
                    'radial-gradient(circle at 0% 0%, #dcead0 0%, transparent 60%)',
@@ -493,7 +500,7 @@ export default function Focus() {
               className="flex flex-col items-center justify-center w-full max-w-5xl relative z-10 min-h-full py-8 sm:py-12"
             >
               {/* Badge */}
-              <div className="mb-4 sm:mb-8 flex items-center justify-center bg-white/60 backdrop-blur-md border border-[#d6e5cc] px-6 py-2.5 rounded-full shadow-sm text-[#4b7a32] shrink-0 mt-auto">
+              <div className="mb-4 sm:mb-8 flex items-center justify-center bg-[color:var(--bg-glass)] backdrop-blur-md border border-[color:var(--border-glass)] px-6 py-2.5 rounded-full shadow-sm text-[color:var(--text-name)] shrink-0 mt-auto">
                  <div className="relative flex h-3 w-3 items-center justify-center mr-3">
                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#8fa747] opacity-75"></span>
                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#4b7a32]"></span>
@@ -502,7 +509,7 @@ export default function Focus() {
               </div>
 
               {/* Title */}
-              <h1 className="text-4xl sm:text-6xl md:text-7xl font-sans font-black text-[#2a3d24] mb-6 sm:mb-10 text-center tracking-tight drop-shadow-sm max-w-4xl leading-[1.1] shrink-0">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-extrabold text-[color:var(--text-primary)] mb-6 sm:mb-10 text-center tracking-tight drop-shadow-sm w-full px-4 max-w-6xl leading-[1.1] shrink-0">
                 {activeTask.name}
               </h1>
 
@@ -512,19 +519,19 @@ export default function Focus() {
               </div>
 
               {/* Glassmorphism Panel */}
-              <div className="w-full max-w-2xl bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_20px_50px_rgba(49,86,31,0.06)] rounded-[40px] p-6 sm:p-4 flex flex-col items-center shrink-0 mb-auto">
+              <div className="w-full max-w-2xl bg-[color:var(--bg-glass)] backdrop-blur-xl border border-[color:var(--border-glass)] shadow-sm rounded-[40px] p-6 sm:p-4 flex flex-col items-center shrink-0 mb-auto">
                  
                  {/* Progress Bar */}
                  <div className="w-full mb-6 sm:mb-8">
                     <div className="flex justify-between items-center mb-2.5 px-2">
-                       <span className="text-[10px] sm:text-xs font-bold text-[#6a875a] uppercase tracking-widest">Session Progress</span>
-                       <span className="text-[10px] sm:text-xs font-black text-[#4b7a32]">
+                       <span className="text-[10px] sm:text-xs font-bold text-[color:var(--text-muted)] uppercase tracking-widest">Session Progress</span>
+                       <span className="text-[10px] sm:text-xs font-black text-[color:var(--text-name)]">
                           {Math.round(Math.max(0, ((activeTask.duration * 60 - timeLeft) / (activeTask.duration * 60)) * 100))}%
                        </span>
                     </div>
-                    <div className="w-full h-3 sm:h-4 bg-[#e8efdf] rounded-full overflow-hidden shadow-inner">
+                    <div className="w-full h-3 sm:h-4 bg-[color:var(--bg-card-hover)] rounded-full overflow-hidden shadow-inner">
                        <motion.div 
-                         className="h-full bg-[#416e20] rounded-full relative"
+                         className="h-full bg-[color:var(--text-name)] rounded-full relative"
                          initial={{ width: 0 }}
                          animate={{ width: `${Math.round(Math.max(0, ((activeTask.duration * 60 - timeLeft) / (activeTask.duration * 60)) * 100))}%` }}
                          transition={{ duration: 0.5 }}
@@ -539,20 +546,20 @@ export default function Focus() {
                  <div className="flex items-center justify-center gap-6 sm:gap-10 mb-4 sm:mb-8">
                     <button 
                       onClick={handleStopFocus}
-                      className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center bg-white/70 hover:bg-white rounded-full shadow-sm border border-white transition-transform hover:scale-105 text-[#6a875a] hover:text-red-500"
+                      className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center bg-[color:var(--bg-card)] hover:bg-[color:var(--bg-card-hover)] rounded-full shadow-sm border border-[color:var(--border-card)] transition-transform hover:scale-105 text-[color:var(--text-muted)] hover:text-red-500"
                       title="Abandon Session"
                     >
                        <Square className="fill-current" size={14} />
                     </button>
                     <button 
                       onClick={togglePause}
-                      className="w-8 h-8 sm:w-12 sm:h-12 flex items-center justify-center bg-[#416e20] hover:bg-[#31561f] text-white rounded-full shadow-lg border border-[#52872a] transition-transform hover:scale-105"
+                      className="w-8 h-8 sm:w-12 sm:h-12 flex items-center justify-center bg-[color:var(--text-name)] hover:opacity-80 text-[color:var(--bg-page-focus)] rounded-full shadow-lg border border-[color:var(--border-glass)] transition-transform hover:scale-105"
                     >
-                       {isPaused ? <Play size={28} className="fill-current ml-1.5" /> : <div className="flex gap-1.5"><div className="w-1.5 h-6 bg-white rounded-full" /><div className="w-1.5 h-6 bg-white rounded-full" /></div>}
+                       {isPaused ? <Play size={28} className="fill-current ml-1.5" /> : <div className="flex gap-1.5"><div className="w-1.5 h-6 bg-[color:var(--bg-page-focus)] rounded-full" /><div className="w-1.5 h-6 bg-[color:var(--bg-page-focus)] rounded-full" /></div>}
                     </button>
                     <button 
                       onClick={handleCompleteSession}
-                      className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center bg-white/70 hover:bg-white rounded-full shadow-sm border border-white transition-transform hover:scale-105 text-[#6a875a] hover:text-[#416e20]"
+                      className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center bg-[color:var(--bg-card)] hover:bg-[color:var(--bg-card-hover)] rounded-full shadow-sm border border-[color:var(--border-card)] transition-transform hover:scale-105 text-[color:var(--text-muted)] hover:text-[color:var(--text-name)]"
                       title="Mark Complete"
                     >
                        <CheckCircle className="fill-current" size={18} />
@@ -560,14 +567,14 @@ export default function Focus() {
                  </div>
 
                  {/* Stats Footer */}
-                 <div className="w-full flex justify-between items-center px-2 sm:px-10 pt-6 border-t border-[#d8e6cb]/60">
+                 <div className="w-full flex justify-between items-center px-2 sm:px-10 pt-6 border-t border-[color:var(--border-glass)]">
                     <div className="text-center">
-                       <span className="block text-[9px] font-bold text-[#6a875a] uppercase tracking-widest mb-1.5 drop-shadow-sm">Concentration</span>
-                       <span className="text-sm sm:text-base font-black text-[#2a3d24]">High</span>
+                       <span className="block text-[9px] font-bold text-[color:var(--text-muted)] uppercase tracking-widest mb-1.5 drop-shadow-sm">Concentration</span>
+                       <span className="text-sm sm:text-base font-black text-[color:var(--text-primary)]">High</span>
                     </div>
                     <div className="text-center">
-                       <span className="block text-[9px] font-bold text-[#6a875a] uppercase tracking-widest mb-1.5 drop-shadow-sm">Target</span>
-                       <span className="text-sm sm:text-base font-black text-[#2a3d24]">{activeTask.duration} min</span>
+                       <span className="block text-[9px] font-bold text-[color:var(--text-muted)] uppercase tracking-widest mb-1.5 drop-shadow-sm">Target</span>
+                       <span className="text-sm sm:text-base font-black text-[color:var(--text-primary)]">{activeTask.duration} min</span>
                     </div>
                  </div>
 
@@ -584,29 +591,29 @@ export default function Focus() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/30 backdrop-blur-sm px-4"
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4"
           >
             <motion.div
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 20 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="w-full max-w-md bg-white rounded-[32px] p-8 sm:p-10 shadow-[0_30px_80px_rgba(0,0,0,0.15)] text-center"
+              className="w-full max-w-md bg-[color:var(--bg-card)] rounded-[32px] p-8 sm:p-10 shadow-2xl border border-[color:var(--border-card)] text-center"
             >
               {/* Celebration Icon */}
-              <div className="w-16 h-16 mx-auto mb-6 bg-[#e8f1de] rounded-full flex items-center justify-center">
-                <CheckCircle size={32} className="text-[#416e20]" />
+              <div className="w-16 h-16 mx-auto mb-6 bg-[color:var(--bg-glass)] border border-[color:var(--border-glass)] rounded-full flex items-center justify-center">
+                <CheckCircle size={32} className="text-[color:var(--text-name)]" />
               </div>
 
-              <h2 className="text-2xl sm:text-3xl font-black text-[#2a3d24] mb-2">Time's Up!</h2>
-              <p className="text-[#6a875a] text-sm sm:text-base mb-8">
-                Your <span className="font-bold text-[#31561f]">{activeTask.duration} min</span> session for <span className="font-bold text-[#31561f]">{activeTask.name}</span> is complete.
+              <h2 className="text-2xl sm:text-3xl font-black text-[color:var(--text-primary)] mb-2">Time's Up!</h2>
+              <p className="text-[color:var(--text-muted)] text-sm sm:text-base mb-8">
+                Your <span className="font-bold text-[color:var(--text-name)]">{activeTask.duration} min</span> session for <span className="font-bold text-[color:var(--text-name)]">{activeTask.name}</span> is complete.
               </p>
 
               {/* Complete Button */}
               <button
                 onClick={handleCompleteSession}
-                className="w-full bg-[#416e20] hover:bg-[#31561f] text-white font-bold py-4 px-6 rounded-full shadow-md transition-all hover:-translate-y-0.5 mb-4 text-sm uppercase tracking-wider"
+                className="w-full bg-[color:var(--text-name)] hover:opacity-80 text-[color:var(--bg-page-focus)] font-bold py-4 px-6 rounded-full shadow-md transition-all hover:-translate-y-0.5 mb-4 text-sm uppercase tracking-wider"
               >
                 <span className="flex items-center justify-center gap-2">
                   <Check size={18} strokeWidth={3} />
@@ -615,13 +622,13 @@ export default function Focus() {
               </button>
 
               {/* Add More Time */}
-              <p className="text-[10px] font-bold text-[#849a7a] uppercase tracking-widest mb-3">Need more time?</p>
+              <p className="text-[10px] font-bold text-[color:var(--text-muted)] uppercase tracking-widest mb-3">Need more time?</p>
               <div className="flex gap-2 justify-center">
                 {[5, 10, 15].map(mins => (
                   <button
                     key={mins}
                     onClick={() => handleAddMoreTime(mins)}
-                    className="flex items-center gap-1.5 bg-[#f1f6ea] hover:bg-[#e8f1de] text-[#31561f] font-bold py-2.5 px-4 rounded-full border border-[#d6e5cc] transition-all hover:scale-105 text-xs"
+                    className="flex items-center gap-1.5 bg-[color:var(--bg-card-hover)] hover:bg-[color:var(--bg-glass-strong)] text-[color:var(--text-primary)] hover:text-[color:var(--text-name)] font-bold py-2.5 px-4 rounded-full border border-[color:var(--border-card)] transition-all hover:scale-105 text-xs"
                   >
                     <Plus size={12} strokeWidth={3} />
                     {mins} min

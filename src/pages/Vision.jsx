@@ -4,12 +4,16 @@ import { Plus, X, Link2, Upload, ArrowLeft, Trash2, Image as ImageIcon } from 'l
 import { useNavigate, NavLink } from 'react-router-dom';
 import { apiFetch } from '../utils/api';
 import MathLoader from '../components/MathLoader';
+import DashboardNav from '../components/DashboardNav';
+import { useTheme } from '../context/ThemeContext';
 
 const API = 'http://localhost:5000/api';
 const SERVER = 'http://localhost:5000';
 
 export default function Vision() {
   const nav = useNavigate();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [pins, setPins] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -132,42 +136,14 @@ export default function Vision() {
   return (
     <div style={{
       minHeight: '100vh', fontFamily: "'Inter', sans-serif",
-      background: 'linear-gradient(135deg, #f6fae8 0%, #edf5d8 30%, #e8f2cc 60%, #f0f7e0 100%)',
+      background: 'var(--bg-page)', transition: 'background-color 0.5s',
       position: 'relative'
     }}>
       {/* Ambient background */}
-      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 384, background: 'linear-gradient(to bottom, rgba(255,255,255,0.5), transparent)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 384, background: isDark ? 'linear-gradient(to bottom, rgba(10,18,5,0.5), transparent)' : 'linear-gradient(to bottom, rgba(255,255,255,0.5), transparent)', pointerEvents: 'none' }} />
 
       {/* Header */}
-      <header style={{ position: 'relative', zIndex: 10, maxWidth: 1152, margin: '0 auto', padding: '24px 24px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 20, fontWeight: 900, color: '#1e293b', letterSpacing: '-0.5px' }}>humanOS</span>
-          <nav style={{
-            display: 'flex', alignItems: 'center', gap: 4,
-            background: 'rgba(255,255,255,0.4)', backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(255,255,255,0.5)', borderRadius: 999,
-            padding: '6px 8px'
-          }}>
-            {navLinks.map(link => (
-              <NavLink key={link.to} to={link.to}
-                style={({ isActive }) => ({
-                  padding: '8px 20px', borderRadius: 999, fontSize: 14, fontWeight: 600,
-                  textDecoration: 'none', transition: 'all 0.3s',
-                  background: isActive ? '#fff' : 'transparent',
-                  color: isActive ? '#1e293b' : '#64748b',
-                  boxShadow: isActive ? '0 1px 4px rgba(0,0,0,0.06)' : 'none'
-                })}
-              >{link.label}</NavLink>
-            ))}
-          </nav>
-          <button onClick={() => nav('/profile')} style={{
-            width: 40, height: 40, borderRadius: '50%', border: 'none',
-            background: '#c5df8b', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
-          }}>
-            <span style={{ fontWeight: 700, color: '#fff', fontSize: 14 }}>👁</span>
-          </button>
-        </div>
-      </header>
+      <DashboardNav />
 
       {/* Page Title */}
       <div style={{ position: 'relative', zIndex: 10, maxWidth: 1152, margin: '0 auto', padding: '32px 24px 0' }}>
@@ -175,13 +151,13 @@ export default function Vision() {
           <div>
             <span style={{
               display: 'inline-block', padding: '4px 12px', borderRadius: 999,
-              background: '#e2f4c6', color: '#5c8a1a', fontSize: 11, fontWeight: 700,
+              background: 'var(--accent-bg)', color: 'var(--accent-muted)', fontSize: 11, fontWeight: 700,
               textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12
             }}>Dream Board</span>
-            <h1 style={{ fontSize: 40, fontWeight: 900, color: '#1e293b', letterSpacing: '-0.02em', margin: 0, lineHeight: 1.1 }}>
-              Your <span style={{ fontStyle: 'italic', fontFamily: 'Georgia, serif', color: '#3d5a0f' }}>Vision</span> Board
+            <h1 style={{ fontSize: 40, fontWeight: 900, color: 'var(--text-heading)', letterSpacing: '-0.02em', margin: 0, lineHeight: 1.1 }}>
+              Your <span style={{ fontStyle: 'italic', fontFamily: 'Georgia, serif', color: 'var(--text-name)' }}>Vision</span> Board
             </h1>
-            <p style={{ fontSize: 15, color: '#64748b', fontWeight: 500, marginTop: 8, maxWidth: 500 }}>
+            <p style={{ fontSize: 15, color: 'var(--text-secondary)', fontWeight: 500, marginTop: 8, maxWidth: 500 }}>
               Pin what inspires you. Your dreams, aspirations, and the life you're building towards.
             </p>
           </div>
@@ -205,9 +181,9 @@ export default function Vision() {
               style={{
                 breakInside: 'avoid', marginBottom: 16,
                 borderRadius: 20, overflow: 'hidden', position: 'relative',
-                background: '#fff',
-                boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
-                border: '1px solid rgba(255,255,255,0.6)',
+                background: 'var(--bg-card-solid)',
+                boxShadow: 'var(--shadow-md)',
+                border: '1px solid var(--border-card)',
               }}
               className="vision-pin"
             >
@@ -236,7 +212,7 @@ export default function Vision() {
               </div>
               {pin.caption && (
                 <div style={{ padding: '12px 14px' }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: '#1e293b', lineHeight: 1.4 }}>{pin.caption}</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-heading)', lineHeight: 1.4 }}>{pin.caption}</span>
                 </div>
               )}
               {/* Delete button on hover */}
@@ -270,8 +246,8 @@ export default function Vision() {
               breakInside: 'avoid', marginBottom: 16,
               minHeight: pins.length === 0 ? 280 : 200,
               borderRadius: 20,
-              border: '2.5px dashed rgba(107,158,31,0.35)',
-              background: 'rgba(255,255,255,0.4)',
+              border: '2.5px dashed var(--accent-surface)',
+              background: 'var(--bg-glass)',
               backdropFilter: 'blur(20px)',
               display: 'flex', flexDirection: 'column',
               alignItems: 'center', justifyContent: 'center', gap: 12,
@@ -314,14 +290,14 @@ export default function Vision() {
               exit={{ scale: 0.9, opacity: 0 }}
               onClick={e => e.stopPropagation()}
               style={{
-                background: '#fff', borderRadius: 28,
+                background: 'var(--bg-card)', borderRadius: 28,
                 padding: 32, width: '100%', maxWidth: 420,
                 boxShadow: '0 24px 80px rgba(0,0,0,0.15)',
-                border: '1px solid rgba(255,255,255,0.6)'
+                border: '1px solid var(--border-card)'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-                <h3 style={{ fontSize: 22, fontWeight: 800, color: '#1e293b', margin: 0 }}>
+                <h3 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-heading)', margin: 0 }}>
                   {addMode === 'url' ? 'Paste Image URL' : addMode === 'upload' ? 'Upload Image' : 'Add a Pin'}
                 </h3>
                 <button onClick={() => { setShowAddModal(false); setAddMode(null); }}
@@ -351,8 +327,8 @@ export default function Vision() {
                       <Upload size={20} color="#3d5a0f" />
                     </div>
                     <div style={{ textAlign: 'left' }}>
-                      <span style={{ fontSize: 15, fontWeight: 700, color: '#1e293b', display: 'block' }}>Upload from Computer</span>
-                      <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 500 }}>JPG, PNG, GIF, WebP up to 10MB</span>
+                      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Upload from Computer</span>
+                      <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>JPG, PNG, GIF, WebP up to 10MB</span>
                     </div>
                   </button>
 
@@ -371,8 +347,8 @@ export default function Vision() {
                       <Link2 size={20} color="#64748b" />
                     </div>
                     <div style={{ textAlign: 'left' }}>
-                      <span style={{ fontSize: 15, fontWeight: 700, color: '#1e293b', display: 'block' }}>Paste Image URL</span>
-                      <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 500 }}>From Pinterest, Unsplash, etc.</span>
+                      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Paste Image URL</span>
+                      <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>From Pinterest, Unsplash, etc.</span>
                     </div>
                   </button>
                 </div>

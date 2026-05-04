@@ -2,8 +2,11 @@ import { apiFetch } from "../utils/api";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { User as UserIcon, Mail, Calendar, ArrowLeft, Check, Camera, LogOut, ZoomIn, ZoomOut, X } from "lucide-react";
+import { useTheme } from "../context/ThemeContext";
 
 export default function Profile() {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [profile, setProfile] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState("");
@@ -168,10 +171,10 @@ export default function Profile() {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-[#f8fafc] via-[#f0f8e3] to-[#e4f1cd] flex items-center justify-center">
+      <div className="min-h-screen font-sans pb-20 relative overflow-hidden transition-colors duration-500 flex items-center justify-center" style={{ background: 'var(--bg-page)' }}>
         <div className="animate-pulse flex flex-col items-center gap-4">
-          <div className="w-24 h-24 bg-white/50 rounded-full"></div>
-          <div className="w-32 h-4 bg-white/50 rounded"></div>
+          <div className="w-24 h-24 rounded-full" style={{ background: 'var(--bg-card)' }}></div>
+          <div className="w-32 h-4 rounded" style={{ background: 'var(--bg-card)' }}></div>
         </div>
       </div>
     );
@@ -182,25 +185,26 @@ export default function Profile() {
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f8fafc] via-[#f0f8e3] to-[#e4f1cd] font-sans pb-20 relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-white/60 to-transparent pointer-events-none z-0"></div>
-      <div className="absolute -top-40 -right-40 w-96 h-96 bg-[#BED773]/20 rounded-full blur-[100px] pointer-events-none z-0"></div>
+    <div className="min-h-screen font-sans pb-20 relative overflow-hidden transition-colors duration-500" style={{ background: 'var(--bg-page)' }}>
+      <div className="absolute top-0 left-0 w-full h-96 pointer-events-none z-0" style={{ background: isDark ? 'linear-gradient(to bottom, rgba(10,18,5,0.5), transparent)' : 'linear-gradient(to bottom, rgba(255,255,255,0.6), transparent)' }}></div>
+      <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full blur-[100px] pointer-events-none z-0" style={{ background: 'var(--glow-1)' }}></div>
 
-      <div className="relative z-10 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-12 text-slate-800">
+      <div className="relative z-10 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-12">
         <button 
           onClick={() => nav("/dashboard")}
-          className="flex items-center gap-2 mb-8 text-slate-500 hover:text-slate-800 transition-colors font-bold"
+          className="flex items-center gap-2 mb-8 transition-colors font-bold"
+          style={{ color: 'var(--text-secondary)' }}
         >
           <ArrowLeft size={20} /> Back to Dashboard
         </button>
 
-        <h1 className="text-4xl font-extrabold tracking-tight mb-8">Profile Settings</h1>
+        <h1 className="text-4xl font-extrabold tracking-tight mb-8" style={{ color: 'var(--text-heading)' }}>Profile Settings</h1>
 
-        <div className="bg-white/40 backdrop-blur-xl border border-white/60 rounded-[32px] p-8 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
+        <div className="backdrop-blur-xl rounded-[32px] p-8" style={{ background: 'var(--bg-glass)', border: '1px solid var(--border-glass)', boxShadow: 'var(--shadow-sm)' }}>
           <div className="flex flex-col md:flex-row gap-10 items-start">
             
             <div className="flex flex-col items-center shrink-0">
-              <div className="w-32 h-32 rounded-full bg-gradient-to-br from-[#c5df8b] to-[#a4cc49] flex items-center justify-center shadow-lg border-4 border-white/80 relative overflow-hidden">
+              <div className="w-32 h-32 rounded-full flex items-center justify-center shadow-lg relative overflow-hidden" style={{ background: 'var(--accent)', border: '4px solid var(--border-card)' }}>
                 {profile.avatar ? (
                   <img 
                     src={profile.avatar} 
@@ -233,34 +237,37 @@ export default function Profile() {
                   )}
                 </label>
               </div>
-              <p className="text-[10px] text-slate-400 mt-2 font-medium">Click to change</p>
+              <p className="text-[10px] mt-2 font-medium" style={{ color: 'var(--text-muted)' }}>Click to change</p>
             </div>
 
             <div className="flex-1 w-full space-y-6">
               
               <div>
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest pl-2 block mb-2">Display Name</label>
+                <label className="text-xs font-bold uppercase tracking-widest pl-2 block mb-2" style={{ color: 'var(--text-muted)' }}>Display Name</label>
                 {isEditing ? (
                   <div className="flex items-center gap-3">
                     <input 
                       type="text" 
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      className="flex-1 bg-white border border-white/80 rounded-2xl px-5 py-3 outline-none focus:border-[#c5df8b] shadow-sm font-semibold text-slate-800"
+                      className="flex-1 rounded-2xl px-5 py-3 outline-none shadow-sm font-semibold transition-colors"
+                      style={{ background: 'var(--bg-input)', border: '1px solid var(--border-glass)', color: 'var(--text-primary)' }}
                     />
                     <button 
                       onClick={handleSave}
-                      className="bg-[#c5df8b] hover:bg-[#b4d455] text-white p-3 rounded-2xl shadow-sm transition-colors"
+                      className="text-white p-3 rounded-2xl shadow-sm transition-colors"
+                      style={{ background: 'var(--accent)' }}
                     >
                       <Check size={24} />
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between bg-white/60 rounded-2xl px-5 py-3.5 border border-white/50">
-                    <span className="font-semibold text-lg">{profile.name || "Add a display name"}</span>
+                  <div className="flex items-center justify-between rounded-2xl px-5 py-3.5" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+                    <span className="font-semibold text-lg" style={{ color: 'var(--text-heading)' }}>{profile.name || "Add a display name"}</span>
                     <button 
                       onClick={() => setIsEditing(true)}
-                      className="text-sm font-bold text-[#8fa747] hover:text-[#768a3a]"
+                      className="text-sm font-bold"
+                      style={{ color: 'var(--accent)' }}
                     >
                       Edit
                     </button>
@@ -269,18 +276,18 @@ export default function Profile() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest pl-2 block mb-2">Email Address</label>
-                <div className="flex items-center gap-3 bg-white/40 rounded-2xl px-5 py-3.5 border border-white/50 opacity-80 cursor-not-allowed">
-                  <Mail size={18} className="text-slate-400" />
-                  <span className="font-semibold text-slate-600">{profile.email}</span>
+                <label className="text-xs font-bold uppercase tracking-widest pl-2 block mb-2" style={{ color: 'var(--text-muted)' }}>Email Address</label>
+                <div className="flex items-center gap-3 rounded-2xl px-5 py-3.5 cursor-not-allowed" style={{ background: 'var(--bg-input)', border: '1px solid var(--border-card)', opacity: 0.8 }}>
+                  <Mail size={18} style={{ color: 'var(--text-muted)' }} />
+                  <span className="font-semibold" style={{ color: 'var(--text-secondary)' }}>{profile.email}</span>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest pl-2 block mb-2">Account Created</label>
+                <label className="text-xs font-bold uppercase tracking-widest pl-2 block mb-2" style={{ color: 'var(--text-muted)' }}>Account Created</label>
                 <div className="flex items-center gap-3 px-5 py-2">
-                  <Calendar size={18} className="text-slate-400" />
-                  <span className="font-medium text-slate-500">{joinDate}</span>
+                  <Calendar size={18} style={{ color: 'var(--text-muted)' }} />
+                  <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>{joinDate}</span>
                 </div>
               </div>
 
@@ -288,14 +295,15 @@ export default function Profile() {
           </div>
         </div>
 
-        <div className="mt-8 bg-white/40 backdrop-blur-xl border border-white/60 rounded-[32px] p-8 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
-          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest pl-2 mb-4">Account</h2>
+        <div className="mt-8 backdrop-blur-xl rounded-[32px] p-8" style={{ background: 'var(--bg-glass)', border: '1px solid var(--border-glass)', boxShadow: 'var(--shadow-sm)' }}>
+          <h2 className="text-xs font-bold uppercase tracking-widest pl-2 mb-4" style={{ color: 'var(--text-muted)' }}>Account</h2>
           <button
             onClick={() => {
               localStorage.removeItem("token");
               nav("/");
             }}
-            className="w-full flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-red-50/80 border border-red-100/60 text-red-500 font-semibold hover:bg-red-100/80 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-3 px-5 py-3.5 rounded-2xl font-semibold transition-colors cursor-pointer"
+            style={{ background: isDark ? 'rgba(239, 68, 68, 0.1)' : 'rgba(239, 68, 68, 0.05)', color: '#ef4444', border: isDark ? '1px solid rgba(239, 68, 68, 0.2)' : '1px solid rgba(239, 68, 68, 0.1)' }}
           >
             <LogOut size={18} />
             Log Out

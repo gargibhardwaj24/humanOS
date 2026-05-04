@@ -7,6 +7,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Compass, LayoutGrid, Clock, Settings, Bell, Target, ArrowLeft, Edit3, Check } from 'lucide-react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import MathLoader from '../../components/MathLoader';
+import DashboardNav from '../../components/DashboardNav';
+import { useTheme } from '../../context/ThemeContext';
 
 const API = 'http://localhost:5000/api';
 
@@ -17,8 +19,10 @@ const VIEWS = [
 ];
 
 export default function GoalEngine() {
-  const nav = useNavigate();
   const { intentId } = useParams();
+  const nav = useNavigate();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [activeIntent, setActiveIntent] = useState(null);
   const [systems, setSystems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -103,7 +107,7 @@ export default function GoalEngine() {
     return (
       <div style={{
         minHeight: '100vh',
-        background: 'linear-gradient(135deg, #f6fae8 0%, #edf5d8 30%, #e8f2cc 60%, #f0f7e0 100%)',
+        background: 'var(--bg-page)', transition: 'background-color 0.5s',
         display: 'flex', alignItems: 'center', justifyContent: 'center'
       }}>
         <MathLoader text="Loading your engine..." />
@@ -119,70 +123,12 @@ export default function GoalEngine() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #f6fae8 0%, #edf5d8 30%, #e8f2cc 60%, #f0f7e0 100%)', fontFamily: "'Inter', sans-serif", position: 'relative', overflow: 'hidden' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg-page)', transition: 'background-color 0.5s', fontFamily: "'Inter', sans-serif", position: 'relative', overflow: 'hidden' }}>
 
-      <div style={{ position: 'absolute', top: -160, right: -160, width: 384, height: 384, background: 'rgba(190,215,115,0.15)', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', bottom: 160, left: -160, width: 384, height: 384, background: 'rgba(226,244,198,0.3)', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', top: -160, right: -160, width: 384, height: 384, background: 'var(--glow-1)', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', bottom: 160, left: -160, width: 384, height: 384, background: 'var(--glow-2)', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
 
-      <header style={{ position: 'relative', zIndex: 10, width: '100%', maxWidth: 1152, margin: '0 auto', padding: '24px 24px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 20, fontWeight: 900, color: '#1e293b', letterSpacing: '-0.025em' }}>humanOS</span>
-
-          <nav style={{
-            display: 'flex', alignItems: 'center', gap: 4,
-            background: 'rgba(255,255,255,0.4)', backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(255,255,255,0.5)', borderRadius: 9999,
-            padding: '6px 8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-          }}>
-            {navLinks.map(link => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                style={({ isActive }) => ({
-                  padding: '8px 20px', borderRadius: 9999, fontSize: 14, fontWeight: 600,
-                  transition: 'all 0.3s', textDecoration: 'none',
-                  background: isActive ? '#fff' : 'transparent',
-                  color: isActive ? '#1e293b' : '#64748b',
-                  boxShadow: isActive ? '0 1px 3px rgba(0,0,0,0.05)' : 'none'
-                })}
-              >
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button style={{
-              width: 40, height: 40, background: 'rgba(255,255,255,0.5)', backdropFilter: 'blur(20px)',
-              border: '1px solid rgba(255,255,255,0.5)', borderRadius: '50%',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.05)', cursor: 'pointer'
-            }}>
-              <Bell size={18} color="#64748b" />
-            </button>
-            <button onClick={() => nav('/profile')} style={{
-              width: 40, height: 40, background: 'rgba(255,255,255,0.5)', backdropFilter: 'blur(20px)',
-              border: '1px solid rgba(255,255,255,0.5)', borderRadius: '50%',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.05)', cursor: 'pointer'
-            }}>
-              <Settings size={18} color="#64748b" />
-            </button>
-            <button onClick={() => nav('/profile')} style={{
-              width: 40, height: 40, background: '#c5df8b', borderRadius: '50%',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.05)', cursor: 'pointer',
-              border: 'none', overflow: 'hidden'
-            }}>
-              {userAvatar ? (
-                <img src={userAvatar} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} referrerPolicy="no-referrer" />
-              ) : (
-                <span style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>{userName.charAt(0).toUpperCase()}</span>
-              )}
-            </button>
-          </div>
-        </div>
-      </header>
+      <DashboardNav />
 
       <div style={{ position: 'relative', zIndex: 10, maxWidth: 1152, margin: '0 auto', padding: '24px 24px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
@@ -195,10 +141,10 @@ export default function GoalEngine() {
               style={{
                 display: 'flex', alignItems: 'center', gap: 6,
                 padding: '10px 16px', borderRadius: 9999,
-                background: 'rgba(255,255,255,0.5)', backdropFilter: 'blur(10px)',
-                border: '1px solid rgba(255,255,255,0.6)',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.04)', cursor: 'pointer',
-                fontSize: 13, fontWeight: 600, color: '#64748b'
+                background: 'var(--bg-glass)', backdropFilter: 'blur(10px)',
+                border: '1px solid var(--border-glass)',
+                boxShadow: 'var(--shadow-sm)', cursor: 'pointer',
+                fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)'
               }}
             >
               <ArrowLeft size={14} /> Universe
@@ -215,12 +161,12 @@ export default function GoalEngine() {
                   style={{
                     display: 'flex', alignItems: 'center', gap: 8,
                     padding: '10px 20px', borderRadius: 9999,
-                    background: isActive ? '#fff' : 'rgba(255,255,255,0.3)',
-                    border: isActive ? '1px solid rgba(255,255,255,0.8)' : '1px solid transparent',
-                    boxShadow: isActive ? '0 4px 12px rgba(0,0,0,0.06)' : 'none',
+                    background: isActive ? 'var(--bg-card-solid)' : 'var(--bg-glass)',
+                    border: isActive ? '1px solid var(--border-card)' : '1px solid transparent',
+                    boxShadow: isActive ? 'var(--shadow-sm)' : 'none',
                     cursor: 'pointer', transition: 'all 0.3s',
                     fontSize: 14, fontWeight: isActive ? 700 : 600,
-                    color: isActive ? '#3d5a0f' : '#64748b'
+                    color: isActive ? 'var(--accent)' : 'var(--text-muted)'
                   }}
                 >
                   <Icon size={16} />
@@ -234,12 +180,12 @@ export default function GoalEngine() {
           <div style={{
             display: 'flex', alignItems: 'center', gap: 8,
             padding: '10px 20px', borderRadius: 9999,
-            background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(10px)',
-            border: '1px solid rgba(255,255,255,0.8)',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-            fontSize: 14, fontWeight: 700, color: '#1e293b'
+            background: 'var(--bg-glass)', backdropFilter: 'blur(10px)',
+            border: '1px solid var(--border-glass)',
+            boxShadow: 'var(--shadow-sm)',
+            fontSize: 14, fontWeight: 700, color: 'var(--text-heading)'
           }}>
-            <Target size={16} color="#3d5a0f" />
+            <Target size={16} color="var(--accent)" />
             {isEditingTitle ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input
@@ -249,12 +195,12 @@ export default function GoalEngine() {
                   onKeyDown={e => { if (e.key === 'Enter') handleUpdateTitle(); else if (e.key === 'Escape') setIsEditingTitle(false); }}
                   onBlur={handleUpdateTitle}
                   style={{
-                    border: 'none', borderBottom: '2px solid #6b9e1f', background: 'transparent',
-                    fontSize: 14, fontWeight: 700, color: '#1e293b', outline: 'none', padding: '2px 0', width: 200
+                    border: 'none', borderBottom: '2px solid var(--accent)', background: 'transparent',
+                    fontSize: 14, fontWeight: 700, color: 'var(--text-heading)', outline: 'none', padding: '2px 0', width: 200
                   }}
                 />
                 <button onMouseDown={e => e.preventDefault()} onClick={handleUpdateTitle} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-                  <Check size={16} color="#4aa02c" />
+                  <Check size={16} color="var(--accent)" />
                 </button>
               </div>
             ) : (
@@ -266,7 +212,7 @@ export default function GoalEngine() {
                   onMouseEnter={e => e.currentTarget.style.opacity = 1}
                   onMouseLeave={e => e.currentTarget.style.opacity = 0.5}
                 >
-                  <Edit3 size={14} color="#64748b" />
+                  <Edit3 size={14} color="var(--text-muted)" />
                 </button>
               </>
             )}

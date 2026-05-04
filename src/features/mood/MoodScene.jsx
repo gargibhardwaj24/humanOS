@@ -4,7 +4,7 @@ import { Environment, OrbitControls } from '@react-three/drei';
 import BigJar from './BigJar';
 import Marble from './Marble';
 
-export default function MoodScene({ marbles, isLidOpen, hasPendingDrop, onMarbleClick }) {
+export default function MoodScene({ marbles, isLidOpen, hasPendingDrop, onMarbleClick, isDark }) {
   return (
     <div className="w-full h-[500px] md:h-[600px] relative">
       <Canvas camera={{ position: [0, 5, 15], fov: 45 }}>
@@ -14,7 +14,7 @@ export default function MoodScene({ marbles, isLidOpen, hasPendingDrop, onMarble
         <Environment preset="studio" />
         
         <Physics gravity={[0, -25, 0]}>
-          <BigJar isLidOpen={isLidOpen} hasPendingDrop={hasPendingDrop} />
+          <BigJar isLidOpen={isLidOpen} hasPendingDrop={hasPendingDrop} isDark={isDark} />
           {marbles.map((marble) => (
             <Marble 
               key={marble.id} 
