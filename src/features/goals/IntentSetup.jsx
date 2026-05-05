@@ -177,12 +177,10 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
   const allQuestionsAnswered = questions.length > 0 && questions.every(q => answers[q.id]?.toString().trim());
 
   return (
-    <div style={{
+    <div className="px-4 sm:px-6 py-10 flex flex-col items-center relative overflow-hidden" style={{
       minHeight: '100vh',
       background: 'var(--bg-page)',
-      fontFamily: "'Inter', sans-serif",
-      display: 'flex', flexDirection: 'column', alignItems: 'center',
-      padding: '40px 24px', position: 'relative', overflow: 'hidden'
+      fontFamily: "'Inter', sans-serif"
     }}>
       <div style={{ position: 'absolute', top: -160, right: -160, width: 384, height: 384, background: 'var(--glow-1)', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
       <div style={{ position: 'absolute', bottom: 160, left: -160, width: 384, height: 384, background: 'var(--glow-2)', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none' }} />
@@ -191,15 +189,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
       <motion.button
         whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
         onClick={() => navigate('/goals')}
-        style={{
-          position: 'absolute', top: 32, left: 32, zIndex: 20,
-          display: 'flex', alignItems: 'center', gap: 6,
-          padding: '10px 18px', borderRadius: 9999,
-          background: 'var(--bg-glass)', backdropFilter: 'blur(10px)',
-          border: '1px solid var(--bg-glass)', cursor: 'pointer',
-          fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)',
-          boxShadow: '0 2px 8px var(--shadow-sm)'
-        }}
+        className="absolute top-4 sm:top-8 left-4 sm:left-8 z-20 flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full bg-[color:var(--bg-glass)] backdrop-blur-md border border-[color:var(--bg-glass)] shadow-sm text-[12px] sm:text-[13px] font-semibold text-[color:var(--text-secondary)]"
       >
         <ArrowLeft size={14} /> Back
       </motion.button>
@@ -214,7 +204,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
             <Sparkles size={16} color="var(--accent)" />
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>AI Goal Planner</span>
           </div>
-          <h1 style={{ fontSize: 36, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0, lineHeight: 1.2 }}>
+          <h1 className="text-3xl sm:text-4xl md:text-[36px]" style={{ fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0, lineHeight: 1.2 }}>
             {phase === 'goal' && <>What do you want to <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>achieve?</span></>}
             {phase === 'questions' && <>Let's understand your <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>context</span></>}
             {phase === 'review' && <>Your personalized <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>plan</span></>}
@@ -228,10 +218,10 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
 
         {/* ═══ PHASE: GOAL INPUT ═══ */}
         {phase === 'goal' && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="p-6 sm:p-8" style={{
             background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
             border: '1px solid var(--bg-glass)', borderRadius: 28,
-            padding: 32, boxShadow: '0 8px 32px var(--shadow-sm)'
+            boxShadow: '0 8px 32px var(--shadow-sm)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
               <div style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--cta-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -338,8 +328,9 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                 style={{
                   background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
                   border: '1px solid var(--bg-glass)', borderRadius: 24,
-                  padding: 28, boxShadow: '0 8px 32px var(--shadow-sm)'
+                  boxShadow: '0 8px 32px var(--shadow-sm)'
                 }}
+                className="p-5 sm:p-7"
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
                   <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--cta-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -478,15 +469,15 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
         {/* ═══ PHASE: REVIEW & LAUNCH ═══ */}
         {phase === 'review' && plan && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-            style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, textAlign: 'left', alignItems: 'start' }}
+            className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-left items-start"
           >
             {/* Left Column */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {/* Title & Description Card */}
-              <div style={{
+              <div className="p-5 sm:p-7" style={{
                 background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
                 border: '1px solid var(--bg-glass)', borderRadius: 24,
-                padding: 28, boxShadow: '0 8px 32px var(--shadow-sm)',
+                boxShadow: '0 8px 32px var(--shadow-sm)',
                 minHeight: 220
               }}>
                 <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Goal Title</label>
@@ -499,10 +490,10 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
               </div>
 
               {/* Preferences */}
-              <div style={{
+              <div className="p-5 sm:p-7" style={{
                 background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
                 border: '1px solid var(--bg-glass)', borderRadius: 24,
-                padding: 28, boxShadow: '0 8px 32px var(--shadow-sm)'
+                boxShadow: '0 8px 32px var(--shadow-sm)'
               }}>
                 <h3 style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Sliders size={18} color="var(--accent)" /> Preferences

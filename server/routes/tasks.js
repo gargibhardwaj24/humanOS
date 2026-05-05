@@ -5,6 +5,36 @@ const ActionSystem = require("../models/ActionSystem");
 const BehaviorLog = require("../models/BehaviorLog");
 const Intent = require("../models/Intent");
 const auth = require("../middleware/auth");
+const { GoogleGenAI } = require("@google/genai");
+
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_DAILY_TASK_API_KEY || process.env.GEMINI_API_KEY });
+const MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+
+async function callGemini(prompt) {
+  let lastError;
+  for (const modelName of MODELS) {
+    try {
+      const response = await ai.models.generateContent({
+        model: modelName,
+        contents: prompt,
+      });
+      return response.text.trim();
+    } catch (err) {
+      lastError = err;
+      const msg = err.message || "";
+      if (err.status === 429 || msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
+        console.log(`Model ${modelName} hit quota limit, trying next...`);
+        continue;
+      }
+      if (err.status === 404 || msg.includes("not found") || msg.includes("is not supported")) {
+        console.log(`Model ${modelName} not available, trying next...`);
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError;
+}
 
 function getDateRange(date) {
   const start = new Date(date);
@@ -64,82 +94,96 @@ router.post("/generate", auth, async (req, res) => {
       if (systems.length === 0) continue;
 
       const dailyCount = intent.preferences?.dailyTaskCount || 4;
-      const effortLevel = intent.preferences?.effortLevel || "balanced";
 
-      const totalWeight = systems.reduce((sum, s) => sum + s.weight, 0);
-      if (totalWeight === 0) continue;
-
-      const weekStart = new Date();
-      weekStart.setDate(weekStart.getDate() - 7);
+      // Fetch last 2 days of tasks to provide context to Gemini
+      const twoDaysAgo = new Date();
+      twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
       const recentTasks = await DailyTask.find({
         userId: req.userId,
         intentId: intent._id,
-        scheduledDate: { $gte: weekStart }
-      });
-      const recentTitles = new Set(recentTasks.map(t => t.title));
-
-      let taskSlots = [];
-
-      systems.forEach(system => {
-        const proportion = system.weight / totalWeight;
-        const slotCount = Math.max(1, Math.round(proportion * dailyCount));
-
-        let available = [...system.taskTemplates];
-        
-        // If the user created a custom system without predefined templates,
-        // we provide a dynamic fallback template so they still get action items!
-        if (available.length === 0) {
-          available = [{
-            title: `Focus session: ${system.name}`,
-            category: 'mixed',
-            effort: 'medium',
-            estimatedMinutes: 30
-          }];
-        }
-
-        if (effortLevel === "light") {
-          const nonDeep = available.filter(t => t.effort !== "deep");
-          if (nonDeep.length > 0) available = nonDeep;
-        }
-
-        available.sort(() => Math.random() - 0.5);
-
-        const preferred = available.filter(t => !recentTitles.has(t.title));
-        const pool = preferred.length > 0 ? preferred : available;
-
-        for (let i = 0; i < slotCount && pool.length > 0; i++) {
-          const template = pool[i % pool.length];
-          taskSlots.push({
-            userId: req.userId,
-            intentId: intent._id,
-            systemId: system._id,
-            title: template.title,
-            category: template.category || 'mixed',
-            effort: template.effort || 'medium',
-            estimatedMinutes: template.estimatedMinutes || 30,
-            status: "pending",
-            scheduledDate: start,
-            systemName: system.name,
-            systemColor: system.color,
-            systemIcon: system.icon
-          });
-        }
+        scheduledDate: { $gte: twoDaysAgo }
       });
 
-      let deepCount = taskSlots.filter(t => t.effort === "deep").length;
-      if (deepCount > 1) {
-        let kept = false;
-        taskSlots = taskSlots.filter(t => {
-          if (t.effort === "deep") {
-            if (!kept) { kept = true; return true; }
-            t.effort = "medium";
-          }
-          return true;
-        });
+      const recentProgressText = recentTasks.map(t => 
+        `- [${t.systemName}] ${t.title} (${t.status})`
+      ).join("\n");
+
+      const systemDescriptions = systems.map(s => 
+        `- ${s.name} (Weight: ${s.weight}%)`
+      ).join("\n");
+
+      const prompt = `You are an intelligent, daily progressive task generator for a productivity app.
+The user is working towards this specific goal: "${intent.title}"
+${intent.description ? `Goal Context: ${intent.description}` : ""}
+
+The goal is currently broken down into these active action systems/categories:
+${systemDescriptions}
+
+Here is the user's recent task history (from the last 48 hours):
+${recentProgressText || "No recent tasks. This might be their first day, or they took a break."}
+
+Your job is to generate EXACTLY ${dailyCount} NEW, highly actionable tasks for TODAY.
+IMPORTANT RULES:
+1. DO NOT ASSIGN REPEATING HABITS. We want the user to progressively move forward towards their goal.
+2. Consider what they completed recently to advance them to the next logical step.
+3. If they skipped tasks recently, you can break those skipped tasks into smaller steps, re-assign them if they are critical blocking steps, or pivot to a different approach.
+4. Distribute the tasks across their systems, favoring systems with higher weight percentages.
+5. Provide a specific, actionable title, effort level (light, medium, deep), estimated minutes (15-60), and the exact system name it belongs to.
+6. The systemName MUST exactly match one of the systems provided above.
+
+Return ONLY a valid JSON array with this exact structure, no markdown fences:
+[
+  {
+    "title": "Specific progressive action step",
+    "category": "practice|learn|build|apply|reflect|mixed",
+    "effort": "light|medium|deep",
+    "estimatedMinutes": 30,
+    "systemName": "Exact System Name"
+  }
+]`;
+
+      let generatedTasks = [];
+      try {
+        const text = await callGemini(prompt);
+        let jsonStr = text;
+        const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+        if (fenceMatch) {
+          jsonStr = fenceMatch[1].trim();
+        }
+        generatedTasks = JSON.parse(jsonStr);
+      } catch (aiErr) {
+        console.error("AI Generation failed, falling back to basic task slots", aiErr.message || aiErr);
+        // Fallback to minimal placeholder tasks if AI fails
+        generatedTasks = systems.map(s => ({
+          title: `Focus session: ${s.name}`,
+          category: 'mixed',
+          effort: 'medium',
+          estimatedMinutes: 30,
+          systemName: s.name
+        })).slice(0, dailyCount);
       }
 
-      taskSlots = taskSlots.slice(0, Math.min(dailyCount + 1, 7));
-      allGeneratedTasks = allGeneratedTasks.concat(taskSlots);
+      // Map generated tasks back to actual system IDs
+      for (const t of generatedTasks) {
+        // Try to match systemName precisely or fallback to first active system
+        const matchedSystem = systems.find(s => s.name === t.systemName) || systems[0];
+        if (matchedSystem) {
+          allGeneratedTasks.push({
+            userId: req.userId,
+            intentId: intent._id,
+            systemId: matchedSystem._id,
+            title: t.title,
+            category: t.category || 'mixed',
+            effort: t.effort || 'medium',
+            estimatedMinutes: t.estimatedMinutes || 30,
+            status: "pending",
+            scheduledDate: start,
+            systemName: matchedSystem.name,
+            systemColor: matchedSystem.color,
+            systemIcon: matchedSystem.icon
+          });
+        }
+      }
     }
 
     let savedTasks = [];

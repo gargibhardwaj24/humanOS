@@ -53,6 +53,18 @@ export default function GoalUniverse() {
   const [focusImage, setFocusImage] = useState("https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=80");
   const [isHoveringPic, setIsHoveringPic] = useState(false);
 
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const handleResize = () => {
+      const w = window.innerWidth;
+      if (w < 500) setScale(w / 550);
+      else setScale(1);
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -158,7 +170,7 @@ export default function GoalUniverse() {
       {/* Orbit System */}
       <div style={{
         position: 'relative', flex: 1, width: '100%', minHeight: 550, 
-        display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5, transform: 'translateY(-10px)'
+        display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5, transform: `translateY(-10px) scale(${scale})`
       }}>
          {/* The 0x0 centering origin */}
          <div style={{ position: 'relative', width: 0, height: 0 }}>
@@ -329,12 +341,10 @@ export default function GoalUniverse() {
       </div>
 
       {/* Bottom dashboard metrics */}
-      <div style={{
-        position: 'relative', display: 'flex', gap: 24, zIndex: 20, width: '90%', maxWidth: 900, flexShrink: 0
-      }}>
+      <div className="flex flex-col lg:flex-row items-center lg:items-stretch relative z-20 w-[90%] max-w-[900px] shrink-0 gap-6 mb-8 mt-4">
          {/* Progress card */}
-         <div style={{
-           flex: '0 0 280px', background: 'var(--bg-card-solid)', backdropFilter: 'blur(10px)',
+         <div className="w-full lg:w-[280px] shrink-0" style={{
+           background: 'var(--bg-card-solid)', backdropFilter: 'blur(10px)',
            borderRadius: 32, padding: 32, boxShadow: 'var(--shadow-lg)', border: '1px solid var(--border-card)'
          }}>
             <div style={{ background: 'var(--accent-bg)', width: 40, height: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -358,9 +368,9 @@ export default function GoalUniverse() {
          </div>
 
          {/* Focus of the month */}
-         <div style={{
-           flex: 1, background: 'var(--accent)', 
-           borderRadius: 32, padding: '28px 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+         <div className="flex-1 flex flex-col sm:flex-row items-center sm:justify-between w-full gap-6 sm:gap-0" style={{
+           background: 'var(--accent)', 
+           borderRadius: 32, padding: '28px 32px',
            boxShadow: 'var(--shadow-xl)'
          }}>
             <div style={{ paddingRight: 24, width: '100%' }}>

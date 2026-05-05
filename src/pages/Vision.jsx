@@ -166,11 +166,7 @@ export default function Vision() {
 
       {/* Masonry Grid */}
       <div style={{ position: 'relative', zIndex: 10, maxWidth: 1152, margin: '0 auto', padding: '32px 24px 60px' }}>
-        <div style={{
-          columnCount: 3, columnGap: 16,
-        }}
-        className="vision-masonry"
-        >
+        <div className="columns-2 sm:columns-3 lg:columns-4 gap-4 vision-masonry">
           {/* Pin Cards */}
           {pins.map((pin, i) => (
             <motion.div

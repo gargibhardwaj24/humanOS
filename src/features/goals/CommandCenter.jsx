@@ -205,25 +205,23 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
           {intent?.title} • {pendingTasks.length} task{pendingTasks.length !== 1 ? 's' : ''} remaining{totalMinutes > 0 ? ` • ~${totalMinutes} min` : ''}
         </p>
       </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 24, alignItems: 'start' }}>
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
         {/* Left Column - Tasks */}
         <div>
           {/* Energy Check-in */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
+            className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 mb-4 p-4 sm:px-5 rounded-[18px] border"
             style={{
-              padding: '16px 20px', borderRadius: 18,
               background: 'var(--bg-glass-strong)', backdropFilter: 'blur(20px)',
-              border: '1px solid var(--border-glass)', marginBottom: 16,
-              display: 'flex', alignItems: 'center', gap: 16
+              borderColor: 'var(--border-glass)',
             }}
           >
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
               {energy ? "Today's Energy" : "How's your energy?"}
             </span>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div className="flex flex-wrap gap-2">
               {ENERGY_OPTIONS.map(e => {
                 const Icon = e.icon;
                 const isActive = energy === e.id;

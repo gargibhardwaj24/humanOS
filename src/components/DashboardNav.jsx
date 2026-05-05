@@ -44,13 +44,7 @@ export default function DashboardNav() {
         padding: '24px 24px 0',
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
+      <div className="flex flex-col md:flex-row items-center justify-between gap-4 md:gap-0">
         {/* Logo */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <img
@@ -75,12 +69,14 @@ export default function DashboardNav() {
           style={{
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
             gap: 4,
             background: 'var(--bg-nav)',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
             border: '1px solid var(--border-glass)',
-            borderRadius: 9999,
+            borderRadius: 24,
             padding: '6px 8px',
             boxShadow: 'var(--shadow-sm)',
           }}
@@ -191,7 +187,7 @@ export default function DashboardNav() {
           >
             {userAvatar ? (
               <img
-                src={userAvatar}
+                src={userAvatar.startsWith('http') || userAvatar.startsWith('data:') ? userAvatar : `http://localhost:5000${userAvatar.startsWith('/') ? '' : '/'}${userAvatar}`}
                 alt="Profile"
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 referrerPolicy="no-referrer"

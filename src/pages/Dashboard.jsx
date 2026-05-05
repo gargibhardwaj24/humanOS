@@ -180,8 +180,9 @@ export default function Dashboard() {
     { label: "Vision", icon: "👁", color: "#5c8a1a", to: "/vision" },
   ];
 
+  const timeOfDay = new Date().getHours() < 17 ? "today" : "tonight";
   const subtitles = [
-    "The mind is a garden. Let's cultivate focus and clarity tonight.",
+    `The mind is a garden. Let's cultivate focus and clarity ${timeOfDay}.`,
     "Your potential is limitless. Let's make today count.",
     "Small steps lead to big changes. Keep going.",
   ];
@@ -756,13 +757,13 @@ function FooterBranding() {
   return (
     <div ref={footerRef} className="relative z-10 mt-4">
       <div className="relative overflow-hidden pt-10 pb-12" style={{ background: 'linear-gradient(to bottom, transparent, var(--glow-2), var(--glow-3))' }}>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-48 bg-[#b4d455]/ rounded-full blur-[120px] pointer-events-none"></div>
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-48 bg-[#b4d455]/10 rounded-full blur-[120px] pointer-events-none"></div>
         <div className="absolute bottom-0 right-1/4 w-60 h-60 bg-[#a4cc49]/8 rounded-full blur-[80px] pointer-events-none"></div>
 
         <div className="relative flex items-center justify-center overflow-hidden select-none" style={{ height: '180px' }}>
           <span
             style={{
-              fontSize: 'clamp(100px, 15vw, 220px)',
+              fontSize: 'clamp(60px, 15vw, 220px)',
               fontWeight: 900,
               letterSpacing: '-0.03em',
               lineHeight: 1,

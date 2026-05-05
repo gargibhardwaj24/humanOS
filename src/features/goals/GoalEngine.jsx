@@ -131,7 +131,7 @@ export default function GoalEngine() {
       <DashboardNav />
 
       <div style={{ position: 'relative', zIndex: 10, maxWidth: 1152, margin: '0 auto', padding: '24px 24px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-0 mb-6">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {/* Back to Universe */}
             <motion.button

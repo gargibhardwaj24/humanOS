@@ -75,7 +75,7 @@ export default function Focus() {
   const activeTask = taskFromList || (activeTaskId ? { name: activeTaskName, duration: activeTaskDuration } : null);
   const pendingTasks = tasks.filter(t => t.status === 'pending');
   const completedTasks = tasks.filter(t => t.status === 'completed');
-  const abandonedTasks = tasks.filter(t => t.status === 'abandoned');
+  const abandonedTasks = tasks.filter(t => t.status === 'abandoned').filter((t, index, self) => index === self.findIndex((obj) => obj.name === t.name));
 
   useEffect(() => {
     let interval = null;

@@ -1,18 +1,24 @@
 import { apiFetch } from "../utils/api";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { NavLink } from "react-router-dom";
-import { ArrowLeft, Download, Image, FileText, CheckCircle2, XCircle, Sparkles, Zap, Target, Brain } from "lucide-react";
+import { ArrowLeft, Download, Image as ImageIcon, FileText, CheckCircle2, XCircle, Brain, Zap, Target, TrendingUp, BarChart3, Activity } from "lucide-react";
 import { toPng } from "html-to-image";
 import { jsPDF } from "jspdf";
+import DashboardNav from "../components/DashboardNav";
+import { useTheme } from "../context/ThemeContext";
 
 const API_BASE = "http://localhost:5000/api";
 
 export default function Share() {
   const reportRef = useRef(null);
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   const [userName, setUserName] = useState("User");
   const [moodEntries, setMoodEntries] = useState([]);
   const [focusSessions, setFocusSessions] = useState([]);
   const [goals, setGoals] = useState([]);
+  const [weeklyTasks, setWeeklyTasks] = useState([]);
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -40,6 +46,11 @@ export default function Share() {
       .then((r) => r.json())
       .then((d) => setGoals(Array.isArray(d) ? d : []))
       .catch(() => {});
+
+    apiFetch(`${API_BASE}/tasks/history?days=7`, { headers })
+      .then((r) => r.json())
+      .then((d) => setWeeklyTasks(Array.isArray(d) ? d : []))
+      .catch(() => {});
   }, []);
 
   const now = new Date();
@@ -51,7 +62,7 @@ export default function Share() {
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekStart.getDate() + 6);
 
-  const weekLabel = `${weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric" })} - ${weekEnd.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+  const weekLabel = `${weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric" })} — ${weekEnd.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${now.getFullYear()}`;
 
   const moodGroups = useMemo(() => {
     const negativeIds = ["bad", "awful"];
@@ -66,41 +77,31 @@ export default function Share() {
     return { pos, neg, posPercent, negPercent, total };
   }, [moodEntries]);
 
-  const dominantMood = moodGroups.posPercent >= 50 ? "Positive" : "Negative";
-  const dominantLabel = moodGroups.posPercent >= 50
-    ? "Predominantly Focused and Serene"
-    : "Predominantly Restless and Tense";
+  let dominantLabel = "You had a pretty neutral week. Let's put our minds to productivity and find our rhythm again.";
+  if (moodGroups.posPercent >= 80) {
+    dominantLabel = `Your rhythm is exceptionally high, ${userName}. You've cultivated a garden of positive intentions this week. The balance between deep work and recovery is visible.`;
+  } else if (moodGroups.posPercent < 50 && moodGroups.total > 0) {
+    dominantLabel = `You had a rough week, ${userName}. Give yourself a little break! It's okay to slow down and prioritize recovery.`;
+  } else if (moodGroups.total === 0) {
+    dominantLabel = "Your mind is a blank canvas this week. Remember to pause and log your state to cultivate self-awareness.";
+  }
 
   const weeklyFocusHours = useMemo(() => {
-    const wStart = new Date(now);
-    const cd = now.getDay();
-    const dtm = cd === 0 ? 6 : cd - 1;
-    wStart.setDate(now.getDate() - dtm);
-    wStart.setHours(0, 0, 0, 0);
-    const wEnd = new Date(wStart);
-    wEnd.setDate(wStart.getDate() + 7);
-
     let total = 0;
     focusSessions.forEach((s) => {
       const d = new Date(s.sessionDate || s.createdAt || s.date);
       if (isNaN(d.getTime())) return;
-      if (d >= wStart && d < wEnd) {
+      if (d >= weekStart && d < new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000)) {
         total += (s.actualDuration != null ? s.actualDuration : (s.duration || 0));
       }
     });
-    return (total / 60).toFixed(1);
-  }, [focusSessions]);
+    return total;
+  }, [focusSessions, weekStart]);
 
   const lastWeekFocusHours = useMemo(() => {
-    const wStart = new Date(now);
-    const cd = now.getDay();
-    const dtm = cd === 0 ? 6 : cd - 1;
-    wStart.setDate(now.getDate() - dtm);
-    wStart.setHours(0, 0, 0, 0);
-
-    const lwStart = new Date(wStart);
-    lwStart.setDate(wStart.getDate() - 7);
-    const lwEnd = new Date(wStart);
+    const lwStart = new Date(weekStart);
+    lwStart.setDate(weekStart.getDate() - 7);
+    const lwEnd = new Date(weekStart);
 
     let total = 0;
     focusSessions.forEach((s) => {
@@ -110,24 +111,40 @@ export default function Share() {
         total += (s.actualDuration != null ? s.actualDuration : (s.duration || 0));
       }
     });
-    return (total / 60).toFixed(1);
+    return total;
+  }, [focusSessions, weekStart]);
+
+  const focusDiffMins = weeklyFocusHours - lastWeekFocusHours;
+  const focusDiffHours = (Math.abs(focusDiffMins) / 60).toFixed(1);
+  const focusGrowth = lastWeekFocusHours > 0 ? Math.round((focusDiffMins / lastWeekFocusHours) * 100) : (focusDiffMins > 0 ? 100 : 0);
+
+  const completedSessions = useMemo(() => {
+    const sessions = focusSessions.filter(s => s.status === "completed");
+    const unique = [];
+    const seen = new Set();
+    for (const s of sessions) {
+      const name = s.taskName || 'Deep Work Session';
+      if (!seen.has(name)) {
+        seen.add(name);
+        unique.push(s);
+      }
+    }
+    return unique;
   }, [focusSessions]);
 
-  const focusDiff = (parseFloat(weeklyFocusHours) - parseFloat(lastWeekFocusHours)).toFixed(1);
-
-  const completedSessions = useMemo(() =>
-    focusSessions.filter(s => s.status === "completed"), [focusSessions]);
-  const abandonedSessions = useMemo(() =>
-    focusSessions.filter(s => s.status === "abandoned"), [focusSessions]);
-
-  const completedGoals = useMemo(() => goals.filter(g => g.completed).length, [goals]);
-  const totalGoals = goals.length;
-
-  const weeklyConsistency = useMemo(() => {
-    const totalSessions = completedSessions.length + abandonedSessions.length;
-    if (totalSessions === 0) return 0;
-    return Math.round((completedSessions.length / totalSessions) * 100);
-  }, [completedSessions, abandonedSessions]);
+  const abandonedSessions = useMemo(() => {
+    const sessions = focusSessions.filter(s => s.status === "abandoned");
+    const unique = [];
+    const seen = new Set();
+    for (const s of sessions) {
+      const name = s.taskName || 'Focus Task';
+      if (!seen.has(name)) {
+        seen.add(name);
+        unique.push(s);
+      }
+    }
+    return unique;
+  }, [focusSessions]);
 
   const flowEfficiency = useMemo(() => {
     let totalPlanned = 0, totalActual = 0;
@@ -139,6 +156,10 @@ export default function Share() {
     return Math.round((totalActual / totalPlanned) * 100);
   }, [focusSessions]);
 
+  const completedWeeklyTasks = useMemo(() => weeklyTasks.filter(t => t.status === "completed").length, [weeklyTasks]);
+  const totalWeeklyTasks = weeklyTasks.length;
+  const taskCompletionRate = totalWeeklyTasks > 0 ? Math.round((completedWeeklyTasks / totalWeeklyTasks) * 100) : 0;
+
   const handleExportImage = async () => {
     if (!reportRef.current) return;
     setExporting(true);
@@ -146,10 +167,11 @@ export default function Share() {
       const dataUrl = await toPng(reportRef.current, {
         quality: 1,
         pixelRatio: 2,
-        backgroundColor: "#f0f8e3",
+        backgroundColor: isDark ? "#0A0A0A" : "#F6FAE8",
+        style: { transform: "scale(1)", transformOrigin: "top left" }
       });
       const link = document.createElement("a");
-      link.download = `humanOS-weekly-${weekLabel.replace(/\s/g, "")}.png`;
+      link.download = `humanOS-weekly-${weekLabel.replace(/[^a-zA-Z0-9]/g, "")}.png`;
       link.href = dataUrl;
       link.click();
     } catch (err) {
@@ -165,7 +187,7 @@ export default function Share() {
       const dataUrl = await toPng(reportRef.current, {
         quality: 1,
         pixelRatio: 2,
-        backgroundColor: "#f0f8e3",
+        backgroundColor: isDark ? "#0A0A0A" : "#F6FAE8",
       });
       const img = new window.Image();
       img.src = dataUrl;
@@ -175,290 +197,377 @@ export default function Share() {
       const pdfHeight = (img.height * pdfWidth) / img.width;
       const pdf = new jsPDF("p", "mm", [pdfWidth, pdfHeight]);
       pdf.addImage(dataUrl, "PNG", 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`humanOS-weekly-${weekLabel.replace(/\s/g, "")}.pdf`);
+      pdf.save(`humanOS-weekly-${weekLabel.replace(/[^a-zA-Z0-9]/g, "")}.pdf`);
     } catch (err) {
       console.error("Export PDF failed:", err);
     }
     setExporting(false);
   };
 
+  const neonGreen = "#a4cc49";
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f8fafc] via-[#f0f8e3] to-[#e4f1cd] font-sans text-slate-800 pb-20 relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-white/60 to-transparent pointer-events-none z-0"></div>
+    <div className="min-h-screen transition-colors duration-500 font-sans" style={{ background: 'var(--bg-page)', color: 'var(--text-primary)' }}>
+      {!exporting && <DashboardNav />}
 
-      <div className={`fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-b border-white/60 px-4 sm:px-8 py-4 flex items-center justify-between shadow-sm ${exporting ? 'hidden' : ''}`}>
-        <NavLink to="/dashboard" className="flex items-center gap-3 text-[#5c8a1a] font-bold hover:text-[#3d5a0f] transition-colors">
-          <ArrowLeft size={20} strokeWidth={2.5} />
-          Back to Dashboard
-        </NavLink>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleExportImage}
-            disabled={exporting}
-            className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-600 hover:bg-slate-50 transition-all shadow-sm disabled:opacity-50"
-          >
-            <Image size={16} /> Save as Image
-          </button>
-          <button
-            onClick={handleExportPDF}
-            disabled={exporting}
-            className="flex items-center gap-2 px-5 py-2.5 bg-[#3d5a0f] rounded-full text-sm font-bold text-white hover:bg-[#2d4408] transition-all shadow-sm disabled:opacity-50"
-          >
-            <FileText size={16} /> Export PDF
-          </button>
-        </div>
-      </div>
-
-      <div ref={reportRef} className="w-full max-w-4xl mx-auto px-6 sm:px-10 pt-28 pb-16 relative z-10">
-
-        <header className="mb-16">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold text-[#8ea73e] uppercase tracking-[0.2em] mb-3">
-                Weekly Digest • {weekLabel}
-              </p>
-              <h1 className="text-5xl sm:text-6xl font-black text-slate-800 leading-[1.1] tracking-tight">
-                Your Weekly<br />Equilibrium
-              </h1>
-              <p className="mt-4 text-slate-500 font-medium max-w-md leading-relaxed">
-                A synthesis of your mental state, creative output, and milestone progress. You moved with <strong>{weeklyConsistency}% efficiency</strong> this week.
-              </p>
-            </div>
-            <div className="hidden sm:flex flex-col items-center bg-white/60 backdrop-blur-xl border border-white/80 rounded-[28px] px-8 py-6 shadow-sm">
-              <span className="text-5xl font-black text-[#5c8a1a]">{weeklyConsistency}%</span>
-              <span className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-wider">Weekly<br/>Consistency</span>
-            </div>
-          </div>
-        </header>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-
-          <div className="bg-white/50 backdrop-blur-xl border border-white/60 rounded-[28px] p-8 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-bold text-slate-800">Mood Reflection</h3>
-              <div className="w-10 h-10 rounded-full bg-[#e2f4c6] flex items-center justify-center">
-                <Brain size={18} className="text-[#6b9e1f]" />
-              </div>
-            </div>
-            <p className="text-sm text-slate-500 font-medium mb-8">{dominantLabel}</p>
-
-            <div className="flex items-end gap-1 h-24 mb-4">
-              {moodGroups.posPercent > 0 && (
-                <div
-                  className="rounded-xl flex-1 transition-all"
-                  style={{
-                    height: `${Math.max(moodGroups.posPercent, 15)}%`,
-                    background: "linear-gradient(to top, #5c8a1a, #a4cc49)",
-                  }}
-                />
-              )}
-              {moodGroups.negPercent > 0 && (
-                <div
-                  className="rounded-xl flex-1 transition-all"
-                  style={{
-                    height: `${Math.max(moodGroups.negPercent, 15)}%`,
-                    background: "linear-gradient(to top, #c0392b, #e07460)",
-                  }}
-                />
-              )}
-              {moodGroups.total === 0 && (
-                <div className="rounded-xl flex-1 h-full bg-slate-100" />
-              )}
-            </div>
-            <div className="flex items-center gap-6 text-xs text-slate-500 font-bold">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#6b9e1f]"></span>{moodGroups.posPercent}% Positive</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#e07460]"></span>{moodGroups.negPercent}% Negative</span>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-6">
-            <div className="bg-white/50 backdrop-blur-xl border border-white/60 rounded-[28px] p-8 shadow-sm flex-1">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xl font-bold text-slate-800">Focus Performance</h3>
-                <div className="w-10 h-10 rounded-full bg-[#e2f4c6] flex items-center justify-center">
-                  <Zap size={18} className="text-[#6b9e1f]" />
-                </div>
-              </div>
-              <div className="flex items-end gap-2 mb-3">
-                <span className="text-5xl font-black text-slate-800">{weeklyFocusHours}</span>
-                <span className="text-xl font-bold text-slate-400 pb-1">hours</span>
-              </div>
-              <p className="text-sm text-slate-500 font-medium mb-6">
-                {parseFloat(focusDiff) >= 0
-                  ? <span className="text-[#6b9e1f]">↗ +{focusDiff}h from last week</span>
-                  : <span className="text-[#e07460]">↘ {focusDiff}h from last week</span>
-                }
-              </p>
-              <div>
-                <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
-                  <span>FLOW STATE EFFICIENCY</span>
-                  <span>{flowEfficiency}%</span>
-                </div>
-                <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-700"
-                    style={{
-                      width: `${flowEfficiency}%`,
-                      background: "linear-gradient(to right, #5c8a1a, #a4cc49)",
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-gradient-to-br from-[#c5df8b] to-[#a4cc49] rounded-[28px] p-6 shadow-sm text-white relative overflow-hidden">
-              <div className="absolute -top-8 -right-8 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
-              <div className="relative z-10">
-                <h3 className="text-sm font-bold text-white/80 uppercase tracking-wider mb-1">Goal Progress</h3>
-                <div className="flex items-end gap-3">
-                  <span className="text-4xl font-black">{completedGoals}/{totalGoals}</span>
-                  <span className="text-sm font-bold text-white/70 pb-1">goals completed</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white/50 backdrop-blur-xl border border-white/60 rounded-[28px] p-8 shadow-sm mb-8">
-          <h3 className="text-xl font-bold text-slate-800 mb-6">Weekly Focus Breakdown</h3>
-          <div className="flex items-end justify-between gap-2 h-40">
-            {(() => {
-              const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-              const data = days.map(d => ({ day: d, hours: 0 }));
-              const wStart = new Date(now);
-              const cd = now.getDay();
-              const dtm = cd === 0 ? 6 : cd - 1;
-              wStart.setDate(now.getDate() - dtm);
-              wStart.setHours(0, 0, 0, 0);
-              const wEnd = new Date(wStart); wEnd.setDate(wStart.getDate() + 7);
-              focusSessions.forEach(s => {
-                const d = new Date(s.sessionDate || s.createdAt || s.date);
-                if (isNaN(d.getTime())) return;
-                const dayIdx = (d.getDay() + 6) % 7;
-                if (d >= wStart && d < wEnd && dayIdx >= 0 && dayIdx < 7) {
-                  data[dayIdx].hours += (s.actualDuration != null ? s.actualDuration : (s.duration || 0)) / 60;
-                }
-              });
-              const maxH = Math.max(...data.map(d => d.hours), 1);
-              const todayIdx = (now.getDay() + 6) % 7;
-              return data.map((d, i) => (
-                <div key={d.day} className="flex flex-col items-center gap-2 flex-1">
-                  <div className="w-full flex justify-center">
-                    <div
-                      className="rounded-t-xl transition-all duration-500"
-                      style={{
-                        width: 32,
-                        height: Math.max((d.hours / maxH) * 140, 8),
-                        background: i === todayIdx
-                          ? "linear-gradient(to top, #3d5a0f, #6b9e1f)"
-                          : "linear-gradient(to top, #c5df8b, #e2f4c6)",
-                      }}
-                    />
-                  </div>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider ${i === todayIdx ? "text-[#3d5a0f]" : "text-slate-400"}`}>
-                    {d.day}
-                  </span>
-                </div>
-              ));
-            })()}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="md:col-span-1 bg-white/50 backdrop-blur-xl border border-white/60 rounded-[28px] p-6 shadow-sm">
-            <h3 className="text-lg font-bold text-slate-800 mb-1">Quarterly Target</h3>
-            <p className="text-xs text-slate-400 font-medium mb-4">
-              Maintaining growth trajectory across all metrics
+      <div className="w-full max-w-5xl mx-auto px-6 sm:px-10 pb-20 pt-10" ref={reportRef}>
+        
+        {/* Header */}
+        <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-10 gap-6">
+          <div>
+            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight" style={{ color: 'var(--text-heading)' }}>
+              Weekly Equilibrium
+            </h1>
+            <p className="mt-2 text-sm font-semibold flex items-center gap-2" style={{ color: neonGreen }}>
+              <span className="w-2 h-2 rounded-sm border border-current opacity-80" />
+              {weekLabel}
             </p>
-            <div className="flex flex-wrap items-center gap-2 mb-4">
-              <span className="px-3 py-1 bg-[#e2f4c6] text-[#5c8a1a] text-xs font-bold rounded-full">
-                {completedGoals > 0 ? "ON TRACK" : "GET STARTED"}
-              </span>
-              <span className="px-3 py-1 border border-slate-200 text-slate-400 text-xs font-bold rounded-full">
-                Q{Math.ceil((now.getMonth() + 1) / 3)} {now.getFullYear()}
-              </span>
-            </div>
-            <div className="flex gap-2">
-              <div className="flex-1 bg-slate-50 rounded-xl p-3 text-center">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Sessions</p>
-                <p className="text-lg font-black text-slate-800">{completedSessions.length}</p>
-              </div>
-              <div className="flex-1 bg-slate-50 rounded-xl p-3 text-center">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Goals</p>
-                <p className="text-lg font-black text-slate-800">{completedGoals}</p>
-              </div>
-            </div>
           </div>
-
-          <div className="bg-white/50 backdrop-blur-xl border border-white/60 rounded-[28px] p-6 shadow-sm">
-            <h3 className="text-sm font-bold text-slate-600 flex items-center gap-2 mb-4">
-              <CheckCircle2 size={16} className="text-[#6b9e1f]" /> Key Highlights
-            </h3>
-            <ul className="space-y-3">
-              {completedSessions.slice(0, 3).map((s, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <CheckCircle2 size={14} className="text-[#a4cc49] mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-sm font-bold text-slate-700 line-clamp-1">{s.taskName}</p>
-                    <p className="text-[10px] text-slate-400 font-medium">{s.actualDuration || s.duration} min focused</p>
-                  </div>
-                </li>
-              ))}
-              {completedSessions.length === 0 && (
-                <p className="text-sm text-slate-400 font-medium">No completed sessions yet.</p>
-              )}
-            </ul>
-          </div>
-
-          <div className="bg-white/50 backdrop-blur-xl border border-white/60 rounded-[28px] p-6 shadow-sm">
-            <h3 className="text-sm font-bold text-slate-600 flex items-center gap-2 mb-4">
-              <XCircle size={16} className="text-[#e07460]" /> Abandoned Tasks
-            </h3>
-            <ul className="space-y-3">
-              {abandonedSessions.slice(0, 3).map((s, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <XCircle size={14} className="text-[#e07460] mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-sm font-bold text-slate-700 line-clamp-1">{s.taskName}</p>
-                    <p className="text-[10px] text-slate-400 font-medium">Stopped at {s.actualDuration || 0} min</p>
-                  </div>
-                </li>
-              ))}
-              {abandonedSessions.length === 0 && (
-                <p className="text-sm text-slate-400 font-medium">No abandoned sessions. Great!</p>
-              )}
-            </ul>
+          
+          <div className={`flex items-center gap-3 ${exporting ? 'opacity-0' : 'opacity-100'}`}>
+            <button
+              onClick={handleExportImage}
+              disabled={exporting}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition-all shadow-sm disabled:opacity-50 border"
+              style={{ background: 'var(--bg-card-solid)', color: 'var(--text-primary)', borderColor: 'var(--border-card)' }}
+            >
+              <ImageIcon size={14} /> Export PNG
+            </button>
+            <button
+              onClick={handleExportPDF}
+              disabled={exporting}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold text-black transition-all shadow-sm disabled:opacity-50"
+              style={{ background: neonGreen }}
+            >
+              <FileText size={14} /> Export PDF
+            </button>
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-[#2d3a1a] to-[#1a2410] rounded-[28px] p-8 sm:p-10 text-white relative overflow-hidden mb-12">
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-[#6b9e1f]/20 rounded-full blur-3xl"></div>
-          <div className="relative z-10 max-w-lg">
-            <h3 className="text-xl font-bold mb-3">Looking Ahead</h3>
-            <p className="text-white/70 font-medium leading-relaxed mb-6 italic">
-              "The secret of change is to focus all of your energy, not on fighting the old, but on building the new."
-            </p>
-            <div className="flex items-center gap-3">
-              <Sparkles size={18} className="text-[#a4cc49]" />
+        {/* Grid Layout */}
+        <div className="flex flex-col gap-5">
+          
+          {/* Top Row: Mood (60%) & Focus (40%) */}
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-5">
+            
+            {/* Mood Reflection Coach */}
+            <div className="md:col-span-3 rounded-[32px] p-8 flex flex-col justify-between shadow-sm relative overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+              <div className="flex items-center justify-between mb-8 relative z-10">
+                <div className="flex items-center gap-2">
+                  <Brain size={16} color={neonGreen} />
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Mood Reflection Coach</h3>
+                </div>
+                <CircularProgress value={moodGroups.posPercent} color={neonGreen} />
+              </div>
+              
+              <div className="flex items-end gap-3 mb-6 relative z-10">
+                <span className="text-7xl font-black leading-none tracking-tighter" style={{ color: 'var(--text-heading)' }}>
+                  {moodGroups.posPercent}<span className="text-4xl text-slate-400">%</span>
+                </span>
+                <span className="text-sm font-semibold pb-2" style={{ color: neonGreen }}>Positive Ratio</span>
+              </div>
+
+              <div className="rounded-[20px] p-6 relative z-10 border" style={{ background: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)', borderColor: 'var(--border-card)' }}>
+                <p className="text-[15px] leading-relaxed font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  "{dominantLabel}"
+                </p>
+              </div>
+            </div>
+
+            {/* Focus Performance */}
+            <div className="md:col-span-2 rounded-[32px] p-8 flex flex-col justify-between shadow-sm" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
               <div>
-                <p className="font-bold text-[#c5df8b] text-sm">Next Week's Mantra</p>
-                <p className="text-xs text-white/50 font-bold uppercase tracking-widest">RUTHLESS PRIORITIZATION</p>
+                <div className="flex items-center gap-2 mb-8">
+                  <Zap size={16} className="text-slate-400" />
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Focus Performance</h3>
+                </div>
+                <p className="text-xs font-semibold text-slate-500 mb-1">Total Focus Time</p>
+                <div className="text-4xl font-black mb-3" style={{ color: 'var(--text-heading)' }}>
+                  {Math.floor(weeklyFocusHours / 60)}h {weeklyFocusHours % 60}m
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-bold" style={{ background: `${neonGreen}20`, color: neonGreen }}>
+                  <TrendingUp size={12} />
+                  {focusDiffMins >= 0 ? "+" : "-"}{focusDiffHours}h from last week ({focusDiffMins >= 0 ? "+" : ""}{focusGrowth}%)
+                </div>
+              </div>
+
+              <div className="mt-12 p-5 rounded-[20px] border" style={{ background: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)', borderColor: 'var(--border-card)' }}>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[10px] font-medium text-slate-400">Flow State Efficiency</span>
+                  <span className="text-lg font-black" style={{ color: 'var(--text-heading)' }}>{flowEfficiency}%</span>
+                </div>
+                <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ background: isDark ? '#333' : '#e2e8f0' }}>
+                  <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${flowEfficiency}%`, background: neonGreen }} />
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <footer className="text-center">
-          <h2 className="text-6xl sm:text-8xl font-black text-[#c5df8b]/40 tracking-tight mb-4">humanOS</h2>
-          <div className="flex items-center justify-center gap-6 mb-4">
-            <NavLink to="/privacy" className="text-sm text-[#6b9e1f] font-medium hover:underline">Privacy</NavLink>
-            <NavLink to="/terms" className="text-sm text-[#6b9e1f] font-medium hover:underline">Terms</NavLink>
-            <NavLink to="/support" className="text-sm text-[#6b9e1f] font-medium hover:underline">Support</NavLink>
+          {/* Middle Row: Radar Chart (30%) & Focus Breakdown (70%) */}
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-5">
+            
+            {/* Goal Sectors (Radar Chart) */}
+            <div className="md:col-span-2 rounded-[32px] p-8 flex flex-col items-center justify-between shadow-sm" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+              <div className="w-full flex items-center gap-2 mb-6">
+                <Target size={16} className="text-slate-400" />
+                <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Goal Sectors</h3>
+              </div>
+              
+              {goals.length >= 6 && (
+                <div className="w-full flex justify-center items-center py-6">
+                  <RadarChart color={neonGreen} completionRate={taskCompletionRate} goals={goals} />
+                </div>
+              )}
+
+              <div className="w-full rounded-[20px] p-5 border text-center mt-auto" style={{ background: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)', borderColor: 'var(--border-card)' }}>
+                <p className="text-[10px] text-slate-500 font-semibold mb-1">Micro-tasks Completed (Weekly)</p>
+                <div className="text-3xl font-black mb-1" style={{ color: 'var(--text-heading)' }}>{taskCompletionRate}%</div>
+                <p className="text-xs text-slate-500 font-medium mb-3">{completedWeeklyTasks} / {totalWeeklyTasks} tasks</p>
+                <div className="flex items-center gap-1.5">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="flex-1 h-1.5 rounded-full" style={{ background: i < Math.ceil((taskCompletionRate / 100) * 4) ? neonGreen : (isDark ? '#333' : '#e2e8f0') }} />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Focus Breakdown Bar Chart */}
+            <div className="md:col-span-3 rounded-[32px] p-8 flex flex-col justify-between shadow-sm" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+              <div className="flex items-center gap-2 mb-8">
+                <BarChart3 size={16} className="text-slate-400" />
+                <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Focus Breakdown</h3>
+              </div>
+
+              <div className="flex-1 flex justify-between items-end px-2 sm:px-8 mt-10 h-[180px]">
+                {(() => {
+                  const days = ["M", "T", "W", "T", "F", "S", "S"];
+                  const data = days.map(d => ({ day: d, hours: 0 }));
+                  const wStart = new Date(weekStart);
+                  const wEnd = new Date(weekStart); wEnd.setDate(wStart.getDate() + 7);
+                  
+                  focusSessions.forEach(s => {
+                    const d = new Date(s.sessionDate || s.createdAt || s.date);
+                    if (isNaN(d.getTime())) return;
+                    const dayIdx = (d.getDay() + 6) % 7;
+                    if (d >= wStart && d < wEnd && dayIdx >= 0 && dayIdx < 7) {
+                      data[dayIdx].hours += (s.actualDuration != null ? s.actualDuration : (s.duration || 0)) / 60;
+                    }
+                  });
+                  
+                  const maxH = Math.max(...data.map(d => d.hours), 1);
+                  const todayIdx = (now.getDay() + 6) % 7;
+
+                  return data.map((d, i) => (
+                    <div key={i} className="flex flex-col items-center gap-4 relative group h-full justify-end">
+                      
+                      {/* Bar Container */}
+                      <div className="relative w-1.5 h-[150px] rounded-full">
+                        {/* Ghost Bar */}
+                        <div className="absolute inset-0 rounded-full opacity-20" style={{ background: isDark ? '#444' : '#ccc' }} />
+                        
+                        {/* Active Bar */}
+                        <div 
+                          className="absolute bottom-0 left-0 right-0 rounded-full z-10 transition-all duration-700" 
+                          style={{ height: Math.max((d.hours / maxH) * 150, 4), background: i === todayIdx || d.hours > 0 ? neonGreen : 'transparent' }}
+                        >
+                          {d.hours > 0 && <div className="absolute -top-1 -left-1 w-3.5 h-3.5 rounded-full opacity-40" style={{ background: neonGreen, filter: 'blur(4px)' }} />}
+                        </div>
+                      </div>
+                      
+                      <span className={`text-[10px] font-bold z-10 ${i === todayIdx ? 'text-white' : 'text-slate-500'}`}>
+                        {d.day}
+                      </span>
+                    </div>
+                  ));
+                })()}
+              </div>
+              <div className="w-full h-[1px] mt-2" style={{ background: 'var(--border-card)' }} />
+            </div>
           </div>
-          <p className="text-xs text-slate-400 font-medium">© {new Date().getFullYear()} humanOS. Designed for growth.</p>
-        </footer>
 
+          {/* Bottom Row: Top Wins & Abandoned Sessions */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            
+            {/* Top Wins */}
+            <div className="rounded-[32px] p-8 shadow-sm" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+              <div className="flex items-center gap-2 mb-6">
+                <div className="w-5 h-5 rounded-full flex items-center justify-center" style={{ background: neonGreen, color: '#000' }}>
+                  <Activity size={12} />
+                </div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Top Wins</h3>
+              </div>
+              <div className="flex flex-col gap-3">
+                {completedSessions.length === 0 ? (
+                  <p className="text-xs text-slate-500 p-4 border rounded-2xl" style={{ borderColor: 'var(--border-card)' }}>No wins recorded yet this week.</p>
+                ) : (
+                  completedSessions.slice(0, 2).map((s, i) => (
+                    <div key={i} className="rounded-[20px] p-4 flex items-center gap-4 border transition-all hover:bg-white/5" style={{ background: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)', borderColor: 'var(--border-card)' }}>
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${neonGreen}15`, color: neonGreen }}>
+                        {i === 0 ? <CheckCircle2 size={18} /> : <Target size={18} />}
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold line-clamp-1" style={{ color: 'var(--text-heading)' }}>{s.taskName || 'Deep Work Session'}</h4>
+                        <p className="text-[10px] text-slate-500 font-medium">{s.actualDuration || s.duration}m continuous flow state</p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Abandoned Sessions */}
+            <div className="rounded-[32px] p-8 shadow-sm" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+              <div className="flex items-center gap-2 mb-6">
+                <XCircle size={16} className="text-slate-400" />
+                <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Abandoned Sessions</h3>
+              </div>
+              <div className="flex flex-col gap-3">
+                {abandonedSessions.length === 0 ? (
+                  <p className="text-xs text-slate-500 p-4 border rounded-2xl" style={{ borderColor: 'var(--border-card)' }}>Great job! No abandoned sessions this week.</p>
+                ) : (
+                  abandonedSessions.slice(0, 2).map((s, i) => (
+                    <div key={i} className="rounded-[20px] p-4 flex items-center gap-4 border" style={{ background: isDark ? 'rgba(255,255,255,0.01)' : 'rgba(0,0,0,0.01)', borderColor: 'var(--border-card)' }}>
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-800/30 text-slate-500">
+                        <ArrowLeft size={16} />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold line-clamp-1" style={{ color: 'var(--text-heading)' }}>{s.taskName || 'Focus Task'}</h4>
+                        <p className="text-[10px] text-slate-500 font-medium">Energy levels depleted or interrupted</p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+          </div>
+
+          {/* Footer Branding */}
+          <div className="mt-16 flex flex-col items-center justify-center text-center overflow-hidden relative">
+            {/* Massive watermark text */}
+            <div 
+              className="font-black tracking-tighter w-1/2 text-center leading-none select-none opacity-5"
+              style={{ fontSize: 'clamp(50px, 10vw, 180px)', color: 'var(--text-primary)', marginTop: '-20px', marginBottom: '-40px', marginRight: '200px' }}
+            >
+              humanOS
+            </div>
+            
+            <div className="relative z-10 flex flex-col items-center gap-10">
+              <div className="flex items-center gap-6 text-xs font-medium text-slate-500 mt-16">
+                <span className="hover:text-slate-300 cursor-pointer">Privacy</span>
+                <span className="hover:text-slate-300 cursor-pointer">Terms of Use</span>
+                <span className="hover:text-slate-300 cursor-pointer">Support</span>
+              </div>
+              <p className="text-[10px] text-slate-600">© {now.getFullYear()} humanOS — Designed for Clarity</p>
+            </div>
+          </div>
+
+        </div>
       </div>
     </div>
+  );
+}
+
+// Custom components
+
+function CircularProgress({ value, color }) {
+  const size = 100;
+  const strokeWidth = 8;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (value / 100) * circumference;
+
+  return (
+    <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="transform -rotate-90">
+        <circle
+          cx={size / 2} cy={size / 2} r={radius}
+          fill="none"
+          stroke="var(--border-card)"
+          strokeWidth={strokeWidth}
+        />
+        <circle
+          cx={size / 2} cy={size / 2} r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          style={{ transition: "stroke-dashoffset 1s ease-in-out" }}
+        />
+      </svg>
+      <div className="absolute text-xl" style={{ color }}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+          <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+          <line x1="9" y1="9" x2="9.01" y2="9"/>
+          <line x1="15" y1="9" x2="15.01" y2="9"/>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function RadarChart({ color, completionRate, goals = [] }) {
+  const size = 180;
+  const center = size / 2;
+  const radius = (size - 40) / 2;
+
+  let points = [];
+  if (goals.length >= 3) {
+    const displayGoals = goals.slice(0, 6);
+    points = displayGoals.map((g, i) => {
+      const label = g.title.length > 10 ? g.title.substring(0, 10) + '...' : g.title;
+      return {
+        label,
+        angle: (i / displayGoals.length) * 2 * Math.PI - Math.PI / 2,
+        val: g.isCompleted ? 1.0 : (completionRate > 0 ? completionRate / 100 : 0.4)
+      };
+    });
+  } else {
+    points = [
+      { label: "Wellness", angle: -Math.PI / 2, val: 0.8 },
+      { label: "Creativity", angle: 0, val: 0.6 },
+      { label: "Growth", angle: Math.PI / 2, val: completionRate > 0 ? completionRate / 100 : 0.4 },
+      { label: "Career", angle: Math.PI, val: 0.9 },
+    ];
+  }
+
+  // Grid
+  const gridLevels = 3;
+  const grids = Array.from({ length: gridLevels }).map((_, i) => {
+    const r = radius * ((i + 1) / gridLevels);
+    const pts = points.map(p => `${center + r * Math.cos(p.angle)},${center + r * Math.sin(p.angle)}`).join(" ");
+    return <polygon key={i} points={pts} fill="none" stroke="var(--border-card)" strokeWidth="1" />;
+  });
+
+  // Data Polygon
+  const dataPts = points.map(p => `${center + radius * p.val * Math.cos(p.angle)},${center + radius * p.val * Math.sin(p.angle)}`).join(" ");
+
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="overflow-visible">
+      {/* Background radial lines */}
+      {points.map((p, i) => (
+        <line key={`l-${i}`} x1={center} y1={center} x2={center + radius * Math.cos(p.angle)} y2={center + radius * Math.sin(p.angle)} stroke="var(--border-card)" strokeWidth="1" />
+      ))}
+      
+      {/* Grid Polygons */}
+      {grids}
+
+      {/* Actual Data Area */}
+      <polygon points={dataPts} fill={`${color}20`} stroke={color} strokeWidth="2" />
+      
+      {/* Labels */}
+      {points.map((p, i) => {
+        const x = center + (radius + 20) * Math.cos(p.angle);
+        const y = center + (radius + 15) * Math.sin(p.angle);
+        return (
+          <text key={`txt-${i}`} x={x} y={y} fill="var(--text-muted)" fontSize="8" fontWeight="600" textAnchor="middle" alignmentBaseline="middle">
+            {p.label}
+          </text>
+        );
+      })}
+    </svg>
   );
 }
