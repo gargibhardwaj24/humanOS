@@ -90,6 +90,7 @@ export default function Signup() {
               type="password"
               placeholder="Password"
               onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && signup()}
               className="w-full h-14 p-2 mb-6 bg-black/0 border-white/20 border rounded-lg focus:outline-none focus:border-[#0a4754]"
             />
 
@@ -115,6 +116,7 @@ export default function Signup() {
             <input
               placeholder="6-digit OTP"
               onChange={(e) => setOtp(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && verifyOTP()}
               className="w-full h-14 p-2 mb-6 bg-black/0 border-white/20 border rounded-lg text-center tracking-widest text-xl focus:outline-none focus:border-[#0a4754]"
               maxLength={6}
             />

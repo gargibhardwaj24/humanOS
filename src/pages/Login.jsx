@@ -151,6 +151,7 @@ export default function Login() {
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && login()}
               className="w-full h-14 p-2 mb-2 bg-black/0 border-white/20 border rounded-lg focus:outline-none focus:border-[#0a4754]"
             />
             
@@ -206,6 +207,7 @@ export default function Login() {
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleForgotPassword()}
               className="w-full h-14 p-2 mb-6 bg-black/0 border-white/20 border rounded-lg focus:outline-none focus:border-[#0a4754]"
             />
 
@@ -241,6 +243,7 @@ export default function Login() {
               placeholder="New Password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && resetPassword()}
               className="w-full h-14 p-2 mb-6 bg-black/0 border-white/20 border rounded-lg focus:outline-none focus:border-[#0a4754]"
             />
 

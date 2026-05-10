@@ -41,6 +41,28 @@ function App() {
     }
   }, [location.pathname]);
 
+  useEffect(() => {
+    const handleDoubleClick = (e) => {
+      // Ignore double clicks on interactive elements
+      if (e.target.closest('button') || e.target.closest('a') || e.target.closest('input') || e.target.closest('textarea') || e.target.closest('select')) {
+        return;
+      }
+
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          console.error(`Error attempting to enable fullscreen: ${err.message}`);
+        });
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    };
+
+    document.addEventListener('dblclick', handleDoubleClick);
+    return () => document.removeEventListener('dblclick', handleDoubleClick);
+  }, []);
+
   return (
     <>
       {loading && (

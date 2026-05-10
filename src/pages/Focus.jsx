@@ -1,5 +1,5 @@
 import { apiFetch } from "../utils/api";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Square, CheckCircle, Clock, Plus, Target, Check, Briefcase, XCircle, Edit2, Trash2 } from 'lucide-react';
 import FlipClock from '../features/vision/FlipClock';
@@ -70,6 +70,7 @@ export default function Focus() {
   const [activeTaskName, setActiveTaskName] = useState(() => localStorage.getItem('focusTaskName') || '');
   const [activeTaskDuration, setActiveTaskDuration] = useState(() => Number(localStorage.getItem('focusTaskDuration')) || 0);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const wakeLockRef = useRef(null);
 
   const taskFromList = tasks.find(t => t.id === activeTaskId);
   const activeTask = taskFromList || (activeTaskId ? { name: activeTaskName, duration: activeTaskDuration } : null);
@@ -132,6 +133,55 @@ export default function Focus() {
       }
     }
   }, []);
+
+  // Screen Wake Lock to prevent the screen from sleeping while the focus timer is active
+  useEffect(() => {
+    const requestWakeLock = async () => {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLockRef.current = await navigator.wakeLock.request('screen');
+          wakeLockRef.current.addEventListener('release', () => {
+            console.log('Wake Lock was released');
+            wakeLockRef.current = null;
+          });
+        }
+      } catch (err) {
+        console.error(`${err.name}, ${err.message}`);
+      }
+    };
+
+    const releaseWakeLock = async () => {
+      if (wakeLockRef.current !== null) {
+        try {
+          await wakeLockRef.current.release();
+          wakeLockRef.current = null;
+        } catch (err) {
+          console.error(`${err.name}, ${err.message}`);
+        }
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && isFocusMode && !isPaused) {
+         if (!wakeLockRef.current) requestWakeLock();
+      }
+    };
+
+    if (isFocusMode && !isPaused) {
+      if (!wakeLockRef.current) {
+        requestWakeLock();
+      }
+    } else {
+      releaseWakeLock();
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      releaseWakeLock();
+    };
+  }, [isFocusMode, isPaused]);
 
   const handleAddTask = () => {
     if (!newTaskName.trim() || newTaskDuration <= 0) return;
@@ -215,13 +265,21 @@ export default function Focus() {
 
     if (currentTaskId && currentDbId) {
       try {
-        await apiFetch(`http://localhost:5000/api/focus/${currentDbId}`, {
+        const resp = await apiFetch(`http://localhost:5000/api/focus/${currentDbId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
           body: JSON.stringify({ actualDuration, status: "abandoned" })
         });
+        if (!resp || !resp.ok) {
+          alert("Failed to sync session with the server. Please check your connection. Your progress is saved locally.");
+          return;
+        }
         setHeatmapTrigger(prev => prev + 1);
-      } catch (err) { console.error('Failed to save abandoned session:', err); }
+      } catch (err) { 
+        console.error('Failed to save abandoned session:', err);
+        alert("Failed to sync session with the server. Please check your connection. Your progress is saved locally.");
+        return;
+      }
     }
 
     setIsFocusMode(false);
@@ -244,13 +302,21 @@ export default function Focus() {
 
     if (currentDbId) {
       try {
-        await apiFetch(`http://localhost:5000/api/focus/${currentDbId}`, {
+        const resp = await apiFetch(`http://localhost:5000/api/focus/${currentDbId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
           body: JSON.stringify({ actualDuration, status: "completed" })
         });
+        if (!resp || !resp.ok) {
+          alert("Failed to sync session with the server. Please check your connection. Your progress is saved locally.");
+          return;
+        }
         setHeatmapTrigger(prev => prev + 1);
-      } catch (err) { console.error('Failed to save completed session:', err); }
+      } catch (err) { 
+        console.error('Failed to save completed session:', err);
+        alert("Failed to sync session with the server. Please check your connection. Your progress is saved locally.");
+        return;
+      }
     }
 
     setIsFocusMode(false);
@@ -598,6 +664,7 @@ export default function Focus() {
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 20 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              style={{background: isDark ? '#2d2828cc':'#ffffff4f'}}  
               className="w-full max-w-md bg-[color:var(--bg-card)] rounded-[32px] p-8 sm:p-10 shadow-2xl border border-[color:var(--border-card)] text-center"
             >
               {/* Celebration Icon */}

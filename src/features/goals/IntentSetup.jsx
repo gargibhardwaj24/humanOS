@@ -247,6 +247,12 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
               }}
               onFocus={e => e.target.style.borderColor = '#6b9e1f'}
               onBlur={e => e.target.style.borderColor = 'rgba(197,223,139,0.4)'}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (goalName.trim() && goalInput.trim() && !loading) handleAskQuestions();
+                }
+              }}
             />
 
             {/* Goal Description */}
@@ -265,6 +271,12 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
               }}
               onFocus={e => e.target.style.borderColor = '#6b9e1f'}
               onBlur={e => e.target.style.borderColor = 'rgba(197,223,139,0.4)'}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  if (goalName.trim() && goalInput.trim() && !loading) handleAskQuestions();
+                }
+              }}
             />
 
             {error && (

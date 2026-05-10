@@ -25,7 +25,11 @@ export const apiFetch = async (url, options = {}) => {
             return data.token;
           }
         }
-        return null;
+        // Only force a logout if the refresh token is explicitly rejected
+        if (refreshRes.status === 401 || refreshRes.status === 403) {
+            return "LOGOUT";
+        }
+        return null; // If network error or server down, don't force logout
       })
       .catch((err) => {
         console.error("Refresh token error", err);
@@ -38,10 +42,10 @@ export const apiFetch = async (url, options = {}) => {
 
     const newToken = await refreshPromise;
 
-    if (newToken) {
+    if (newToken && newToken !== "LOGOUT") {
       options.headers["Authorization"] = `Bearer ${newToken}`;
       return await fetch(url, options);
-    } else {
+    } else if (newToken === "LOGOUT") {
       const isFocusing = localStorage.getItem('isFocusMode') === 'true';
       if (!isFocusing) {
         localStorage.removeItem("token");

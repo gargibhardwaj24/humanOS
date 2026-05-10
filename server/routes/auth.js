@@ -174,12 +174,17 @@ router.post("/refresh", async (req, res) => {
     jwt.verify(refreshToken, process.env.JWT_SECRET, async (err, decoded) => {
       if (err) return res.status(401).json({ error: "Invalid refresh token" });
       
-      const user = await User.findById(decoded.id);
-      if (!user || user.refreshToken !== refreshToken) {
-        return res.status(401).json({ error: "Invalid session" });
-      }
+      try {
+        const user = await User.findById(decoded.id);
+        if (!user || user.refreshToken !== refreshToken) {
+          return res.status(401).json({ error: "Invalid session" });
+        }
 
-      await generateTokens(user, res);
+        await generateTokens(user, res);
+      } catch (innerErr) {
+        console.error("Database error during token refresh:", innerErr);
+        res.status(500).json({ error: "Internal server error during refresh" });
+      }
     });
   } catch (e) {
     res.status(500).json({ error: "Internal server error" });

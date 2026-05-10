@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Bell, Settings, Sun, Moon } from 'lucide-react';
+import { Bell, Settings, Sun, Moon, Maximize, Minimize } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { apiFetch } from '../utils/api';
 import { useTheme } from '../context/ThemeContext';
@@ -30,6 +30,26 @@ export default function DashboardNav() {
       })
       .catch(() => {});
   }, []);
+
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(err => {
+        console.error(`Error attempting to enable fullscreen: ${err.message}`);
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  };
 
   const isDark = theme === 'dark';
 
@@ -168,6 +188,26 @@ export default function DashboardNav() {
             }}
           >
             <Settings size={18} color="var(--text-secondary)" />
+          </button>
+          <button
+            onClick={toggleFullscreen}
+            title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
+            style={{
+              width: 40,
+              height: 40,
+              background: 'var(--bg-nav-btn)',
+              backdropFilter: 'blur(20px)',
+              WebkitBackdropFilter: 'blur(20px)',
+              border: '1px solid var(--border-glass)',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: 'var(--shadow-sm)',
+              cursor: 'pointer',
+            }}
+          >
+            {isFullscreen ? <Minimize size={18} color="var(--text-secondary)" /> : <Maximize size={18} color="var(--text-secondary)" />}
           </button>
           <button
             onClick={() => nav('/profile')}

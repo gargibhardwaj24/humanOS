@@ -218,7 +218,7 @@ export default function Dashboard() {
           <StatCard
             label="Focus Time"
             value={`${totalFocusMinutes}m`}
-            sub="Start your first session"
+            // sub="Start your first session"
             icon="🔵"
             type="highlight"
             highlighted
@@ -256,12 +256,12 @@ export default function Dashboard() {
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => nav("/share")} className="px-4 py-2 text-sm font-semibold rounded-full transition-all" style={{ color: 'var(--text-secondary)', background: 'var(--bg-card)', backdropFilter: 'blur(12px)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-sm)' }}>Export PDF</button>
-              <button onClick={() => nav("/share")} className="px-4 py-2 text-sm font-bold text-white rounded-full transition-all shadow-sm" style={{ background: 'var(--accent)', color: isDark ? 'rgba(0, 0, 0, 1)' : 'rgba(61,90,15,0.7)' }}>Share Journey</button>
+              <button onClick={() => nav("/share")} className="px-4 py-2 text-sm font-bold text-white rounded-full transition-all shadow-sm" style={{ background: 'var(--accent)', color: isDark ? 'rgba(0, 0, 0, 1)' : 'rgba(255, 255, 255, 1)' }}>Share Journey</button>
             </div>
           </div>
 
           {isWeekendReminder && (
-            <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-[#e2f4c6]/80 to-[#d2eba1]/80 backdrop-blur-md border border-[#c5df8b]/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+            <div style={{background:isDark?'rgba(10,18,5,0.5)':'#d2eba1',border:isDark?'1px solid #1e2907ff':'1px solid #e2f4c6'}} className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-[#e2f4c6]/80 to-[#d2eba1]/80 backdrop-blur-md border border-[#c5df8b]/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-[#3d5a0f]/10 flex items-center justify-center text-lg">✨</div>
                 <div>
@@ -269,7 +269,7 @@ export default function Dashboard() {
                   <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-secondary)' }}>The week is wrapping up. Check your progress and share your journey.</p>
                 </div>
               </div>
-              <button onClick={() => nav("/share")} className="whitespace-nowrap px-4 py-2 text-xs font-bold text-white rounded-full shadow-sm hover:opacity-90 transition-all w-full sm:w-auto" style={{ background: 'var(--accent)' }}>
+              <button onClick={() => nav("/share")}  className="whitespace-nowrap px-4 py-2 text-xs font-bold text-white rounded-full shadow-sm hover:opacity-90 transition-all w-full sm:w-auto" style={{ background: 'var(--accent)',color: isDark ? '#000000ff' : '#ffffffff' }}>
                 Share Progress
               </button>
             </div>
@@ -377,11 +377,12 @@ export default function Dashboard() {
             <h3 className="text-xl sm:text-2xl font-extrabold leading-snug max-w-md" style={{ color: isDark ? '#d4e8b8' : '#2d4408' }}>
               Consistency is the secret<br />ingredient to your success.
             </h3>
+            
           </div>
           <button
             onClick={() => nav("/focus")}
             className="px-6 py-3 text-white font-bold rounded-full shadow-lg transition-all whitespace-nowrap text-sm"
-           style={{ background: 'var(--accent)', color: isDark ? 'rgba(0, 0, 0, 1)' : 'rgba(61,90,15,0.7)' }}
+           style={{ background: 'var(--accent)', color: isDark ? 'rgba(0, 0, 0, 1)' : 'rgba(255, 255, 255, 1)' }}
           >
             Start Focusing
           </button>
@@ -757,7 +758,7 @@ function FooterBranding() {
   return (
     <div ref={footerRef} className="relative z-10 mt-4">
       <div className="relative overflow-hidden pt-10 pb-12" style={{ background: 'linear-gradient(to bottom, transparent, var(--glow-2), var(--glow-3))' }}>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-48 bg-[#b4d455]/10 rounded-full blur-[120px] pointer-events-none"></div>
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-48  rounded-full blur-[120px] pointer-events-none"></div>
         <div className="absolute bottom-0 right-1/4 w-60 h-60 bg-[#a4cc49]/8 rounded-full blur-[80px] pointer-events-none"></div>
 
         <div className="relative flex items-center justify-center overflow-hidden select-none" style={{ height: '180px' }}>
