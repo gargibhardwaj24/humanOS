@@ -13,6 +13,9 @@ const rateLimit = require("express-rate-limit");
 
 const app = express();
 
+// Trust proxy is required for express-rate-limit when hosted on Render/Heroku
+app.set("trust proxy", 1);
+
 // Security headers
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }, // allow serving uploaded images cross-origin
