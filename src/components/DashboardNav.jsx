@@ -1,8 +1,9 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Bell, Settings, Sun, Moon, Maximize, Minimize } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { apiFetch } from '../utils/api';
 import { useTheme } from '../context/ThemeContext';
+import { useUser } from '../context/UserContext';
+import { SERVER_URL } from '../config';
 
 const navLinks = [
   { to: '/dashboard', label: 'Home' },
@@ -14,22 +15,9 @@ const navLinks = [
 export default function DashboardNav() {
   const nav = useNavigate();
   const { theme, toggleTheme } = useTheme();
-  const [userName, setUserName] = useState('User');
-  const [userAvatar, setUserAvatar] = useState('');
-
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
-    apiFetch('http://localhost:5000/api/profile', {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.name) setUserName(d.name);
-        if (d.avatar) setUserAvatar(d.avatar);
-      })
-      .catch(() => {});
-  }, []);
+  const { user } = useUser();
+  const userName = user.name;
+  const userAvatar = user.avatar;
 
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -227,7 +215,7 @@ export default function DashboardNav() {
           >
             {userAvatar ? (
               <img
-                src={userAvatar.startsWith('http') || userAvatar.startsWith('data:') ? userAvatar : `http://localhost:5000${userAvatar.startsWith('/') ? '' : '/'}${userAvatar}`}
+                src={userAvatar.startsWith('http') || userAvatar.startsWith('data:') ? userAvatar : `${SERVER_URL}${userAvatar.startsWith('/') ? '' : '/'}${userAvatar}`}
                 alt="Profile"
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 referrerPolicy="no-referrer"

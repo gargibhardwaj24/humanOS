@@ -26,13 +26,21 @@ router.post("/", auth, async (req, res) => {
   try {
     const { moodId, color, position, journal, reason } = req.body;
     
+    // Input validation
+    if (!moodId || typeof moodId !== "string") {
+      return res.status(400).json({ error: "moodId is required" });
+    }
+    if (!color || typeof color !== "string") {
+      return res.status(400).json({ error: "color is required" });
+    }
+
     const newEntry = new Entry({
       userId: req.userId,
-      moodId,
-      color,
+      moodId: moodId.trim().slice(0, 50),
+      color: color.trim().slice(0, 20),
       position,
-      journal,
-      reason
+      journal: typeof journal === "string" ? journal.trim().slice(0, 5000) : "",
+      reason: typeof reason === "string" ? reason.trim().slice(0, 200) : ""
     });
     
     const savedEntry = await newEntry.save();

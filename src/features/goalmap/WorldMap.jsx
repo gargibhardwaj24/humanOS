@@ -4,7 +4,8 @@ import { ComposableMap, Geographies, Geography, ZoomableGroup, Marker } from 're
 import { WORLD_TOPO_URL, TARGET_CONTINENTS } from './MapShapes';
 import { feature } from 'topojson-client';
 
-const API = 'http://localhost:5000/api/goals';
+import { API_BASE } from '../../config';
+const API = `${API_BASE}/goals`;
 
 function AddGoalModal({ level, parentName, onAdd, onClose }) {
   const [title, setTitle] = useState('');

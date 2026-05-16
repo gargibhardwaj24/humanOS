@@ -5,36 +5,7 @@ const ActionSystem = require("../models/ActionSystem");
 const BehaviorLog = require("../models/BehaviorLog");
 const Intent = require("../models/Intent");
 const auth = require("../middleware/auth");
-const { GoogleGenAI } = require("@google/genai");
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_DAILY_TASK_API_KEY || process.env.GEMINI_API_KEY });
-const MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
-
-async function callGemini(prompt) {
-  let lastError;
-  for (const modelName of MODELS) {
-    try {
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: prompt,
-      });
-      return response.text.trim();
-    } catch (err) {
-      lastError = err;
-      const msg = err.message || "";
-      if (err.status === 429 || msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
-        console.log(`Model ${modelName} hit quota limit, trying next...`);
-        continue;
-      }
-      if (err.status === 404 || msg.includes("not found") || msg.includes("is not supported")) {
-        console.log(`Model ${modelName} not available, trying next...`);
-        continue;
-      }
-      throw err;
-    }
-  }
-  throw lastError;
-}
+const { callGemini } = require("../utils/gemini");
 
 function getDateRange(date) {
   const start = new Date(date);
@@ -144,7 +115,7 @@ Return ONLY a valid JSON array with this exact structure, no markdown fences:
 
       let generatedTasks = [];
       try {
-        const text = await callGemini(prompt);
+        const text = await callGemini(prompt, { useTaskKey: true });
         let jsonStr = text;
         const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
         if (fenceMatch) {
@@ -282,8 +253,9 @@ router.get("/history", auth, async (req, res) => {
 
     if (intentId) filter.intentId = intentId;
     if (days) {
+      const parsedDays = Math.min(Math.max(parseInt(days) || 7, 1), 365);
       const since = new Date();
-      since.setDate(since.getDate() - parseInt(days));
+      since.setDate(since.getDate() - parsedDays);
       filter.scheduledDate = { $gte: since };
     }
     if (systemId) filter.systemId = systemId;
@@ -322,8 +294,9 @@ router.get("/behavior/summary", auth, async (req, res) => {
     let filter = { userId: req.userId };
     if (intentId) filter.intentId = intentId;
     if (days) {
+      const parsedDays = Math.min(Math.max(parseInt(days) || 7, 1), 365);
       const since = new Date();
-      since.setDate(since.getDate() - parseInt(days));
+      since.setDate(since.getDate() - parsedDays);
       filter.timestamp = { $gte: since };
     }
 

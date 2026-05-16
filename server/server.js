@@ -8,13 +8,38 @@ mongoose.connect(process.env.MONGO_URI)
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
-require("dotenv").config();
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 
 const app = express();
 
-app.use(cors({ origin: ['http://localhost:5173', 'http://localhost:5174'], credentials: true }));
-app.use(express.json());
+// Security headers
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" }, // allow serving uploaded images cross-origin
+}));
+
+// CORS — reads allowed origins from env, falls back to localhost for dev
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+  .split(",")
+  .map(s => s.trim());
+app.use(cors({ origin: allowedOrigins, credentials: true }));
+
+// Body parsing with size limits to prevent DoS
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
+
+// Global API rate limiter — prevents spam on data routes
+// Auth routes have their own stricter limiters that override this
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 200, // 200 requests per window per IP
+  message: { error: "Too many requests. Please slow down." },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path.startsWith("/uploads"), // don't rate-limit static files
+});
+app.use("/api/", apiLimiter);
 
 // Serve uploaded files statically
 const path = require("path");
@@ -30,6 +55,16 @@ app.use("/api/profile", require("./routes/profile"));
 app.use("/api/gemini", require("./routes/gemini"));
 app.use("/api/vision", require("./routes/vision"));
 
-app.listen(5000, () => {
-  console.log("Server running on port 5000");
+// Global error handler — hide internal details in production
+app.use((err, req, res, _next) => {
+  console.error("Unhandled error:", err);
+  const message = process.env.NODE_ENV === "production"
+    ? "Internal server error"
+    : err.message || "Internal server error";
+  res.status(err.status || 500).json({ error: message });
+});
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 });

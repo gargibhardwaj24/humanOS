@@ -1,4 +1,5 @@
 import { apiFetch } from "../utils/api";
+import { API_BASE } from "../config";
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Square, CheckCircle, Clock, Plus, Target, Check, Briefcase, XCircle, Edit2, Trash2 } from 'lucide-react';
@@ -28,10 +29,7 @@ export default function Focus() {
   useEffect(() => {
     const fetchFocusTasks = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const response = await apiFetch("http://localhost:5000/api/focus?today=true", {
-          headers: { "Authorization": `Bearer ${token}` }
-        });
+        const response = await apiFetch(`${API_BASE}/focus?today=true`);
         if (response.ok) {
           const data = await response.json();
           setTasks(prev => {
@@ -103,7 +101,7 @@ export default function Focus() {
              const startTime = Number(localStorage.getItem('focusStartTime'));
              const actualMins = startTime ? Math.round((Date.now() - startTime) / 60000) : 0;
              try {
-               await apiFetch(`http://localhost:5000/api/focus/${focusDbId}`, {
+               await apiFetch(`${API_BASE}/focus/${focusDbId}`, {
                  method: "PUT",
                  headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
                  body: JSON.stringify({ actualDuration: actualMins, status: 'in_progress' })
@@ -234,7 +232,7 @@ export default function Focus() {
     setTimeLeft(duration * 60);
 
     try {
-      const resp = await apiFetch("http://localhost:5000/api/focus", {
+      const resp = await apiFetch(`${API_BASE}/focus`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
         body: JSON.stringify({
@@ -265,7 +263,7 @@ export default function Focus() {
 
     if (currentTaskId && currentDbId) {
       try {
-        const resp = await apiFetch(`http://localhost:5000/api/focus/${currentDbId}`, {
+        const resp = await apiFetch(`${API_BASE}/focus/${currentDbId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
           body: JSON.stringify({ actualDuration, status: "abandoned" })
@@ -302,7 +300,7 @@ export default function Focus() {
 
     if (currentDbId) {
       try {
-        const resp = await apiFetch(`http://localhost:5000/api/focus/${currentDbId}`, {
+        const resp = await apiFetch(`${API_BASE}/focus/${currentDbId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
           body: JSON.stringify({ actualDuration, status: "completed" })
@@ -530,7 +528,7 @@ export default function Focus() {
             
             <h1 className="text-7xl sm:text-9xl font-black text-[#849a7a] opacity-10 tracking-tight select-none mb-4">humanOS</h1>
             <p className="text-[10px] text-[#849a7a] font-serif italic text-center w-full pb-8">
-               Focused with humanOS © 2024
+               Focused with humanOS © {new Date().getFullYear()}
             </p>
         </div>
 

@@ -22,7 +22,9 @@
     "mongoose": "^9.2.1",
     "multer": "^2.1.1",
     "nodemailer": "^8.0.5",
-    "resend": "^6.11.0"
+    "resend": "^6.11.0",
+    "helmet": "^8.1.0",
+    "express-rate-limit": "^7.5.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

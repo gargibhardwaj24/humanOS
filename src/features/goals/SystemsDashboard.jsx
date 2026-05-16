@@ -4,7 +4,8 @@ import { Target, Pause, Play, ChevronDown, ChevronUp, TrendingUp, Flame, Award, 
 import { apiFetch } from '../../utils/api';
 import { getSystemHealthColor, rebalanceWeights } from '../../utils/adaptiveEngine';
 
-const API = 'http://localhost:5000/api';
+import { API_BASE } from '../../config';
+const API = API_BASE;
 
 export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) {
   const [expandedId, setExpandedId] = useState(null);

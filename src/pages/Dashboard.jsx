@@ -4,9 +4,8 @@ import { useNavigate, NavLink } from "react-router-dom";
 import { ArrowRight, Zap, ChevronLeft, ChevronRight, Settings } from "lucide-react";
 import DashboardNav from "../components/DashboardNav";
 import { useTheme } from "../context/ThemeContext";
-
-const API_BASE = "http://localhost:5000/api";
-const SERVER = "http://localhost:5000";
+import { useUser } from "../context/UserContext";
+import { API_BASE, SERVER_URL } from "../config";
 
 function getGreeting() {
   const h = new Date().getHours();
@@ -18,9 +17,9 @@ function getGreeting() {
 export default function Dashboard() {
   const nav = useNavigate();
   const { theme } = useTheme();
+  const { user } = useUser();
   const isDark = theme === 'dark';
-  const [userName, setUserName] = useState("User");
-  const [userAvatar, setUserAvatar] = useState("");
+  const userName = user.name;
   const [moodEntries, setMoodEntries] = useState([]);
   const [focusSessions, setFocusSessions] = useState([]);
   const [goals, setGoals] = useState([]);
@@ -36,33 +35,24 @@ export default function Dashboard() {
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) return;
-    const headers = { Authorization: `Bearer ${token}` };
-
-    apiFetch(`${API_BASE}/profile`, { headers })
-      .then((r) => r.json())
-      .then((d) => { 
-        if (d.name) setUserName(d.name);
-        if (d.avatar) setUserAvatar(d.avatar);
-      })
-      .catch(() => {});
 
     const now = new Date();
-    apiFetch(`${API_BASE}/entries?month=${now.getMonth() + 1}&year=${now.getFullYear()}`, { headers })
+    apiFetch(`${API_BASE}/entries?month=${now.getMonth() + 1}&year=${now.getFullYear()}`)
       .then((r) => r.json())
       .then((d) => setMoodEntries(Array.isArray(d) ? d : []))
       .catch(() => {});
 
-    apiFetch(`${API_BASE}/focus`, { headers })
+    apiFetch(`${API_BASE}/focus`)
       .then((r) => r.json())
       .then((d) => setFocusSessions(Array.isArray(d) ? d : []))
       .catch(() => {});
 
-    apiFetch(`${API_BASE}/goals?category=yearly&parentId=null`, { headers })
+    apiFetch(`${API_BASE}/goals?category=yearly&parentId=null`)
       .then((r) => r.json())
       .then((d) => setGoals(Array.isArray(d) ? d : []))
       .catch(() => {});
 
-    apiFetch(`${API_BASE}/vision`, { headers })
+    apiFetch(`${API_BASE}/vision`)
       .then((r) => r.json())
       .then((d) => setVisionPins(Array.isArray(d) ? d : []))
       .catch(() => {});
@@ -94,7 +84,6 @@ export default function Dashboard() {
   );
 
   const moodGroups = useMemo(() => {
-    const positiveIds = ["great", "good", "neutral"];
     const negativeIds = ["bad", "awful"];
     let pos = 0, neg = 0;
     moodEntries.forEach((e) => {
@@ -153,25 +142,6 @@ export default function Dashboard() {
 
   const maxFocusHours = Math.max(...weeklyFocusData.flatMap((d) => [d.hours, d.lastWeekHours]), 1);
 
-  const moodProgressData = useMemo(() => {
-    const total = moodEntries.length;
-    if (total === 0) return 0;
-    const half = Math.ceil(total / 2);
-    const filled = Math.min(todayMoodEntries.length, 4);
-    return filled;
-  }, [todayMoodEntries, moodEntries]);
-
-  const isWeekendReminder = useMemo(() => {
-    const day = new Date().getDay();
-    return day === 5 || day === 6 || day === 0; // 5=Friday, 6=Saturday, 0=Sunday
-  }, []);
-
-  const navLinks = [
-    { to: "/dashboard", label: "Home" },
-    { to: "/mood", label: "Mood" },
-    { to: "/focus", label: "Focus" },
-    { to: "/goals", label: "Goals" },
-  ];
 
   const quickAccess = [
     { label: "Mood", icon: "😊", color: "#a4cc49", to: "/mood" },
@@ -260,20 +230,7 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {isWeekendReminder && (
-            <div style={{background:isDark?'rgba(10,18,5,0.5)':'#d2eba1',border:isDark?'1px solid #1e2907ff':'1px solid #e2f4c6'}} className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-[#e2f4c6]/80 to-[#d2eba1]/80 backdrop-blur-md border border-[#c5df8b]/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#3d5a0f]/10 flex items-center justify-center text-lg">✨</div>
-                <div>
-                  <h4 className="font-extrabold text-sm" style={{ color: 'var(--text-heading)' }}>Time to Reflect & Share!</h4>
-                  <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-secondary)' }}>The week is wrapping up. Check your progress and share your journey.</p>
-                </div>
-              </div>
-              <button onClick={() => nav("/share")}  className="whitespace-nowrap px-4 py-2 text-xs font-bold text-white rounded-full shadow-sm hover:opacity-90 transition-all w-full sm:w-auto" style={{ background: 'var(--accent)',color: isDark ? '#000000ff' : '#ffffffff' }}>
-                Share Progress
-              </button>
-            </div>
-          )}
+
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="backdrop-blur-xl rounded-[24px] p-6" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-sm)' }}>
@@ -634,7 +591,7 @@ function VisionCarousel({ pins, onNavigate }) {
   const resolveUrl = (url) => {
     if (!url) return '';
     if (url.startsWith('http')) return url;
-    return `${SERVER}${url}`;
+    return `${SERVER_URL}${url}`;
   };
 
   const handlePreviewClick = () => {

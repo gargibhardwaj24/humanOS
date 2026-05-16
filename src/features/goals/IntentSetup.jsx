@@ -5,7 +5,8 @@ import { apiFetch } from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 import MathLoader from '../../components/MathLoader';
 
-const API = 'http://localhost:5000/api';
+import { API_BASE } from '../../config';
+const API = API_BASE;
 
 /* Icon resolver for systems */
 function SystemIcon({ name, size = 18 }) {

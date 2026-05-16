@@ -5,7 +5,8 @@ import { apiFetch } from '../../utils/api';
 import { getEffortEmoji, getCategoryLabel, calculateMomentum } from '../../utils/adaptiveEngine';
 import MathLoader from '../../components/MathLoader';
 
-const API = 'http://localhost:5000/api';
+import { API_BASE } from '../../config';
+const API = API_BASE;
 
 const EFFORT_STYLES = {
   light: { bg: '#e8f5e9', color: '#2e7d32', label: 'Light' },

@@ -41,16 +41,82 @@ router.get("/", auth, async (req, res) => {
   }
 });
 
+// Block private/internal IP ranges to prevent SSRF
+function isPrivateUrl(urlStr) {
+  try {
+    const parsed = new URL(urlStr);
+    const hostname = parsed.hostname.toLowerCase();
+    
+    // Block localhost and common internal hostnames
+    if (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "0.0.0.0" || hostname === "[::1]") return true;
+    
+    // Block cloud metadata endpoints
+    if (hostname === "169.254.169.254" || hostname === "metadata.google.internal") return true;
+    
+    // Block private IP ranges
+    const parts = hostname.split(".").map(Number);
+    if (parts.length === 4 && parts.every(p => !isNaN(p))) {
+      if (parts[0] === 10) return true; // 10.0.0.0/8
+      if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true; // 172.16.0.0/12
+      if (parts[0] === 192 && parts[1] === 168) return true; // 192.168.0.0/16
+      if (parts[0] === 127) return true; // 127.0.0.0/8
+      if (parts[0] === 0) return true; // 0.0.0.0/8
+    }
+    
+    // Only allow http/https
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return true;
+    
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+// Validate image buffer — check magic bytes and enforce max dimensions
+function validateImageBuffer(buffer) {
+  if (buffer.length < 8) return { valid: false, reason: "File too small" };
+  
+  // Max 10MB
+  if (buffer.length > 10 * 1024 * 1024) return { valid: false, reason: "File too large (max 10MB)" };
+  
+  const magic = buffer.slice(0, 4).toString("hex");
+  const isImage = magic.startsWith("ffd8") || // JPEG
+                  magic.startsWith("8950") || // PNG
+                  magic.startsWith("4749") || // GIF
+                  magic.startsWith("5249") || // WEBP (RIFF)
+                  magic.startsWith("0000");    // AVIF
+  
+  if (!isImage) return { valid: false, reason: "Not a valid image file" };
+  
+  // Check for excessively large dimensions (decompression bomb prevention)
+  // PNG dimension check (bytes 16-23 contain width/height as big-endian uint32)
+  if (magic.startsWith("8950") && buffer.length > 24) {
+    const width = buffer.readUInt32BE(16);
+    const height = buffer.readUInt32BE(20);
+    if (width > 10000 || height > 10000) {
+      return { valid: false, reason: "Image dimensions too large (max 10000x10000)" };
+    }
+  }
+  
+  return { valid: true };
+}
+
 // POST create pin from URL — downloads image server-side to avoid CORS
 router.post("/url", auth, async (req, res) => {
   try {
     const { imageUrl, caption } = req.body;
     if (!imageUrl) return res.status(400).json({ error: "Image URL is required" });
 
+    // SSRF protection — block private/internal URLs
+    if (isPrivateUrl(imageUrl)) {
+      return res.status(400).json({ error: "Invalid URL. Only public HTTP/HTTPS URLs are allowed." });
+    }
+
     // Step 1: Fetch the URL (follows redirects)
     let response = await fetch(imageUrl, {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' },
-      redirect: 'follow'
+      redirect: 'follow',
+      signal: AbortSignal.timeout(15000) // 15s timeout
     });
 
     if (!response.ok) {
@@ -76,10 +142,16 @@ router.post("/url", auth, async (req, res) => {
 
       finalUrl = ogMatch[1];
       
+      // SSRF check on the extracted URL too
+      if (isPrivateUrl(finalUrl)) {
+        return res.status(400).json({ error: "Invalid image URL found in page." });
+      }
+      
       // Download the actual image
       response = await fetch(finalUrl, {
         headers: { 'User-Agent': 'Mozilla/5.0' },
-        redirect: 'follow'
+        redirect: 'follow',
+        signal: AbortSignal.timeout(15000)
       });
 
       if (!response.ok) {
@@ -102,16 +174,10 @@ router.post("/url", auth, async (req, res) => {
 
     const buffer = Buffer.from(await response.arrayBuffer());
     
-    // Validate it's actually an image (check magic bytes)
-    const magic = buffer.slice(0, 4).toString('hex');
-    const isImage = magic.startsWith('ffd8') || // JPEG
-                    magic.startsWith('8950') || // PNG
-                    magic.startsWith('4749') || // GIF
-                    magic.startsWith('5249') || // WEBP (RIFF)
-                    magic.startsWith('0000');    // AVIF
-    
-    if (!isImage) {
-      return res.status(400).json({ error: "The downloaded file is not a valid image" });
+    // Validate the buffer is actually a safe image
+    const validation = validateImageBuffer(buffer);
+    if (!validation.valid) {
+      return res.status(400).json({ error: validation.reason });
     }
 
     fs.writeFileSync(filePath, buffer);
@@ -135,6 +201,15 @@ router.post("/url", auth, async (req, res) => {
 router.post("/upload", auth, upload.single("image"), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: "No file uploaded" });
+
+    // Validate the uploaded file's magic bytes
+    const fileBuffer = fs.readFileSync(req.file.path);
+    const validation = validateImageBuffer(fileBuffer);
+    if (!validation.valid) {
+      // Clean up the invalid file
+      fs.unlinkSync(req.file.path);
+      return res.status(400).json({ error: validation.reason });
+    }
 
     const imageUrl = `/uploads/vision/${req.file.filename}`;
     const count = await VisionPin.countDocuments({ userId: req.userId });

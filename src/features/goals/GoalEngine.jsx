@@ -10,7 +10,8 @@ import MathLoader from '../../components/MathLoader';
 import DashboardNav from '../../components/DashboardNav';
 import { useTheme } from '../../context/ThemeContext';
 
-const API = 'http://localhost:5000/api';
+import { API_BASE } from '../../config';
+const API = API_BASE;
 
 const VIEWS = [
   { id: 'command', label: 'Today', icon: Compass },
@@ -27,8 +28,6 @@ export default function GoalEngine() {
   const [systems, setSystems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeView, setActiveView] = useState('command');
-  const [userName, setUserName] = useState('User');
-  const [userAvatar, setUserAvatar] = useState('');
 
   // Title editing state
   const [isEditingTitle, setIsEditingTitle] = useState(false);
@@ -61,18 +60,6 @@ export default function GoalEngine() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
-    const headers = { Authorization: `Bearer ${token}` };
-
-    apiFetch(`${API}/profile`, { headers })
-      .then(r => r.json())
-      .then(d => {
-        if (d.name) setUserName(d.name);
-        if (d.avatar) setUserAvatar(d.avatar);
-      })
-      .catch(() => {});
-
     fetchIntentAndSystems();
   }, [intentId]);
 
@@ -115,12 +102,7 @@ export default function GoalEngine() {
     );
   }
 
-  const navLinks = [
-    { to: '/dashboard', label: 'Home' },
-    { to: '/mood', label: 'Mood' },
-    { to: '/focus', label: 'Focus' },
-    { to: '/goals', label: 'Goals' },
-  ];
+
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-page)', transition: 'background-color 0.5s', fontFamily: "'Inter', sans-serif", position: 'relative', overflow: 'hidden' }}>

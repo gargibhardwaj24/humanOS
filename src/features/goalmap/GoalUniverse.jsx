@@ -7,7 +7,8 @@ import MathLoader from '../../components/MathLoader';
 import DashboardNav from '../../components/DashboardNav';
 import { useTheme } from '../../context/ThemeContext';
 
-const API = 'http://localhost:5000/api';
+import { API_BASE } from '../../config';
+const API = API_BASE;
 
 /* ── Icon resolver ── */
 const ICON_MAP = {

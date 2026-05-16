@@ -181,7 +181,12 @@ router.post("/", auth, async (req, res) => {
 
 router.patch("/:id", auth, async (req, res) => {
   try {
-    const updates = req.body;
+    // Whitelist allowed fields
+    const allowed = ["title", "description", "status", "targetDate", "preferences"];
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
     const updatedIntent = await Intent.findOneAndUpdate(
       { _id: req.params.id, userId: req.userId },
       updates,
@@ -257,7 +262,12 @@ router.post("/:id/systems", auth, async (req, res) => {
 
 router.patch("/:id/systems/:sid", auth, async (req, res) => {
   try {
-    const updates = req.body;
+    // Whitelist allowed fields
+    const allowed = ["name", "description", "icon", "color", "weight", "baseWeight", "isActive", "taskTemplates"];
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
     const oldSystem = await ActionSystem.findOne({
       _id: req.params.sid,
       intentId: req.params.id,

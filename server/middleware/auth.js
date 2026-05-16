@@ -1,15 +1,23 @@
 const jwt = require("jsonwebtoken");
 
 module.exports = (req, res, next) => {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith("Bearer "))
-    return res.status(401).json({ error: "No token provided" });
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Access denied" });
+  }
 
   try {
-    const decoded = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET);
+    const token = authHeader.split(" ")[1];
+    const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
+    
+    // Ensure this is an access token, not a refresh token
+    if (decoded.type !== "access") {
+      return res.status(401).json({ error: "Invalid token type" });
+    }
+    
     req.userId = decoded.id;
     next();
-  } catch (e) {
-    return res.status(401).json({ error: "Invalid token" });
+  } catch (err) {
+    res.status(401).json({ error: "Invalid token" });
   }
 };

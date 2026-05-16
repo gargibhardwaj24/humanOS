@@ -27,13 +27,17 @@ router.get("/", auth, async (req, res) => {
 router.post("/", auth, async (req, res) => {
   try {
     const { taskName, duration, actualDuration, status } = req.body;
+
+    // Input validation
+    const validStatuses = ["completed", "abandoned", "in-progress"];
+    const cleanStatus = validStatuses.includes(status) ? status : "in-progress";
     
     const newSession = new FocusSession({
       userId: req.userId,
-      taskName,
-      duration,
-      actualDuration,
-      status
+      taskName: typeof taskName === "string" ? taskName.trim().slice(0, 200) : "Focus Session",
+      duration: Number.isFinite(duration) ? Math.min(Math.max(duration, 0), 1440) : 25,
+      actualDuration: Number.isFinite(actualDuration) ? Math.min(Math.max(actualDuration, 0), 1440) : undefined,
+      status: cleanStatus
     });
     
     const savedSession = await newSession.save();

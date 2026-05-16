@@ -1,4 +1,5 @@
 import { apiFetch } from "../../utils/api";
+import { API_BASE } from "../../config";
 import { useState, useEffect } from 'react';
 
 const processHeatmapData = (sessions) => {
@@ -34,10 +35,7 @@ export default function ActivityGraph({ heatmapTrigger }) {
   useEffect(() => {
     const fetchActivities = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const response = await apiFetch("http://localhost:5000/api/focus", {
-          headers: { "Authorization": `Bearer ${token}` }
-        });
+        const response = await apiFetch(`${API_BASE}/focus`);
         if (response.ok) {
           const sessions = await response.json();
           const processed = processHeatmapData(sessions);

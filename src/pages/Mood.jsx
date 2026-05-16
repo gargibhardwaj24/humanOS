@@ -1,10 +1,12 @@
 import { apiFetch } from "../utils/api";
+import { API_BASE } from "../config";
 import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, ArrowLeft, MoreHorizontal, ChevronLeft, ChevronRight, Bell, Settings } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import DashboardNav from '../components/DashboardNav';
 import { useTheme } from '../context/ThemeContext';
+import { useUser } from '../context/UserContext';
 import MoodScene from '../features/mood/MoodScene';
 import MoodSelector, { MOODS } from '../features/mood/MoodSelector';
 import JournalCard from '../features/mood/JournalCard';
@@ -23,16 +25,8 @@ export default function Mood() {
   const [viewDate, setViewDate] = useState(new Date());
   const [selectedMarbleInfo, setSelectedMarbleInfo] = useState(null);
   const [overflowMessage, setOverflowMessage] = useState(false);
-  const [userName, setUserName] = useState('User');
-
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
-    apiFetch('http://localhost:5000/api/profile', { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.json())
-      .then((d) => { if (d.name) setUserName(d.name); })
-      .catch(() => {});
-  }, []);
+  const { user } = useUser();
+  const userName = user.name;
 
 
   const [journalEntries, setJournalEntries] = useState([]);
@@ -41,11 +35,7 @@ export default function Mood() {
   useEffect(() => {
     const fetchEntries = async () => {
       try {
-        const d = viewDate;
-        const token = localStorage.getItem("token");
-        const response = await apiFetch(`http://localhost:5000/api/entries?month=${d.getMonth()+1}&year=${d.getFullYear()}`, {
-          headers: { "Authorization": `Bearer ${token}` }
-        });
+        const response = await apiFetch(`${API_BASE}/entries?month=${viewDate.getMonth()+1}&year=${viewDate.getFullYear()}`);
         if (response.ok) {
           const data = await response.json();
 
@@ -171,12 +161,10 @@ export default function Mood() {
       const moodId = dropData.moodId || 'unknown';
       const matchedMood = MOODS.find(m => m.id === moodId);
 
-      const token = localStorage.getItem("token");
-      const res = await apiFetch("http://localhost:5000/api/entries", {
+      const res = await apiFetch(`${API_BASE}/entries`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           moodId,
@@ -222,10 +210,8 @@ export default function Mood() {
 
   const handleDeleteEntry = async (entryId) => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await apiFetch(`http://localhost:5000/api/entries/${entryId}`, {
-        method: "DELETE",
-        headers: { "Authorization": `Bearer ${token}` }
+      const res = await apiFetch(`${API_BASE}/entries/${entryId}`, {
+        method: "DELETE"
       });
       if (res.ok) {
         setJournalEntries(prev => prev.filter(e => e.id !== entryId));

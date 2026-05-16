@@ -3,10 +3,13 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { User as UserIcon, Mail, Calendar, ArrowLeft, Check, Camera, LogOut, ZoomIn, ZoomOut, X } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
+import { useUser } from "../context/UserContext";
+import { API_BASE } from "../config";
 
 export default function Profile() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const { updateUser } = useUser();
   const [profile, setProfile] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState("");
@@ -28,10 +31,7 @@ export default function Profile() {
 
   const fetchProfile = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await apiFetch("http://localhost:5000/api/profile", {
-        headers: { "Authorization": `Bearer ${token}` }
-      });
+      const res = await apiFetch(`${API_BASE}/profile`);
       if (res.ok) {
         const data = await res.json();
         setProfile(data);
@@ -44,19 +44,16 @@ export default function Profile() {
 
   const handleSave = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await apiFetch("http://localhost:5000/api/profile", {
+      const res = await apiFetch(`${API_BASE}/profile`, {
         method: "PATCH",
-        headers: { 
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}` 
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: editName })
       });
       if (res.ok) {
         const data = await res.json();
         setProfile(data);
         setIsEditing(false);
+        updateUser({ name: data.name });
       }
     } catch (e) {
       console.error("Failed to update profile");
@@ -108,18 +105,15 @@ export default function Profile() {
       ctx.drawImage(img, drawX, drawY, drawW, drawH);
 
       const base64 = canvas.toDataURL('image/webp', 0.85);
-      const token = localStorage.getItem("token");
-      const res = await apiFetch("http://localhost:5000/api/profile", {
+      const res = await apiFetch(`${API_BASE}/profile`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ avatar: base64 })
       });
       if (res.ok) {
         const data = await res.json();
         setProfile(data);
+        updateUser({ avatar: data.avatar });
       }
     } catch (err) {
       console.error("Failed to upload avatar:", err);

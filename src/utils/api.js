@@ -1,3 +1,5 @@
+import { SERVER_URL } from "../config";
+
 let isRefreshing = false;
 let refreshPromise = null;
 
@@ -5,7 +7,9 @@ export const apiFetch = async (url, options = {}) => {
   let token = localStorage.getItem("token");
   
   if (!options.headers) options.headers = {};
-  if (token) options.headers["Authorization"] = `Bearer ${token}`;
+  if (token && !options.headers["Authorization"]) {
+    options.headers["Authorization"] = `Bearer ${token}`;
+  }
   options.credentials = "include";
 
   let response = await fetch(url, options);
@@ -13,7 +17,7 @@ export const apiFetch = async (url, options = {}) => {
   if (response.status === 401) {
     if (!isRefreshing) {
       isRefreshing = true;
-      refreshPromise = fetch("http://localhost:5000/api/auth/refresh", {
+      refreshPromise = fetch(`${SERVER_URL}/api/auth/refresh`, {
         method: "POST",
         credentials: "include"
       })

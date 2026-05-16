@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import loginImage from "../assets/loginimg.png";
+import { SERVER_URL } from "../config";
 
 export default function Signup() {
   const [step, setStep] = useState(1);
@@ -15,7 +16,7 @@ export default function Signup() {
     if (!email || !password) return alert("Please fill all fields.");
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5000/api/auth/signup", {
+      const res = await fetch(`${SERVER_URL}/api/auth/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -40,7 +41,7 @@ export default function Signup() {
     if (!otp) return alert("Please enter the OTP.");
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5000/api/auth/verify-signup", {
+      const res = await fetch(`${SERVER_URL}/api/auth/verify-signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

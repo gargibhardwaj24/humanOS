@@ -1,55 +1,7 @@
 const express = require("express");
 const router = express.Router();
-const { GoogleGenAI } = require("@google/genai");
+const { callGemini, getErrorMessage } = require("../utils/gemini");
 const auth = require("../middleware/auth");
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
-// Models to try in order (fallback on quota errors)
-const MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
-
-async function callGemini(prompt) {
-  let lastError;
-  for (const modelName of MODELS) {
-    try {
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: prompt,
-      });
-      return response.text.trim();
-    } catch (err) {
-      lastError = err;
-      const msg = err.message || "";
-      const is429 = err.status === 429 || msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED");
-      if (is429) {
-        console.log(`Model ${modelName} hit quota limit, trying next...`);
-        continue; // try next model
-      }
-      // For model-not-found errors, try next model
-      const isModelError = err.status === 404 || msg.includes("not found") || msg.includes("is not supported");
-      if (isModelError) {
-        console.log(`Model ${modelName} not available, trying next...`);
-        continue;
-      }
-      throw err; // non-quota/model error, stop immediately
-    }
-  }
-  throw lastError;
-}
-
-function getErrorMessage(err) {
-  const msg = err.message || "";
-  if (err.status === 429 || msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
-    return "API quota exceeded. Please wait a minute and try again, or check your billing at ai.google.dev.";
-  }
-  if (msg.includes("API_KEY") || msg.includes("API key")) {
-    return "Invalid Gemini API key. Please check your GEMINI_API_KEY in .env.";
-  }
-  if (err.status === 404 || msg.includes("not found") || msg.includes("not supported")) {
-    return "The AI model is currently unavailable. Please try again in a moment.";
-  }
-  return "Failed to generate. Please try again.";
-}
 
 // ── Endpoint 1: Generate profiling questions based on a user's goal ──
 router.post("/ask-questions", auth, async (req, res) => {

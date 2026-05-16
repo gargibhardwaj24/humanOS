@@ -4,7 +4,8 @@ import { Check, TrendingUp, Calendar, Award, ChevronDown, Flame, Target } from '
 import { apiFetch } from '../../utils/api';
 import MathLoader from '../../components/MathLoader';
 
-const API = 'http://localhost:5000/api';
+import { API_BASE } from '../../config';
+const API = API_BASE;
 
 export default function TimelineView({ intent, systems }) {
   const [history, setHistory] = useState([]);

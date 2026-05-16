@@ -1,24 +1,25 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Calendar } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function MonthJournalModal({ isOpen, onClose, entries }) {
   const [selectedEntry, setSelectedEntry] = useState(null);
+  const { isDark } = useTheme();
 
   useEffect(() => {
     if (!isOpen) setSelectedEntry(null);
   }, [isOpen]);
 
-  if (!isOpen) return null;
-
   return (
     <AnimatePresence>
-      <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 sm:p-6"
-      >
+      {isOpen && (
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 sm:p-6"
+        >
         <motion.div 
           initial={{ scale: 0.95, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -72,7 +73,7 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
                       </span>
                       <div 
                         className="w-8 h-8 rounded-full flex items-center justify-center text-sm shadow-inner"
-                        style={{ background: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4), ${entry.moodColor})` }}
+                        style={{ background: isDark ? `radial-gradient(circle at 30% 30%, var(--bg-card-hover), ${entry.moodColor}80)` : `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4), ${entry.moodColor})` }}
                       >
                         <img src={entry.moodImg} alt="mood icon" className="w-5 h-5 object-contain" />
                       </div>
@@ -97,14 +98,15 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="absolute inset-0 z-20 bg-[color:var(--bg-card)] flex flex-col"
+                className="absolute inset-0 z-20 flex flex-col rounded-[32px] overflow-hidden"
+                style={{ background: 'var(--bg-card-solid)' }}
               >
 
                 <div className="flex-shrink-0 flex items-center justify-between p-6 bg-[color:var(--bg-glass)] backdrop-blur-md border-b border-[color:var(--border-glass)]">
                   <div className="flex items-center gap-4">
                     <div 
                       className="w-12 h-12 rounded-full flex items-center justify-center text-2xl shadow-inner"
-                      style={{ background: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4), ${selectedEntry.moodColor})` }}
+                      style={{ background: isDark ? `radial-gradient(circle at 30% 30%, var(--bg-card-hover), ${selectedEntry.moodColor}80)` : `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4), ${selectedEntry.moodColor})` }}
                     >
                       <img src={selectedEntry.moodImg} alt="mood icon" className="w-7 h-7 object-contain" />
                     </div>
@@ -135,7 +137,8 @@ export default function MonthJournalModal({ isOpen, onClose, entries }) {
             )}
           </AnimatePresence>
         </motion.div>
-      </motion.div>
+        </motion.div>
+      )}
     </AnimatePresence>
   );
 }

@@ -6,9 +6,10 @@ import { apiFetch } from '../utils/api';
 import MathLoader from '../components/MathLoader';
 import DashboardNav from '../components/DashboardNav';
 import { useTheme } from '../context/ThemeContext';
+import { API_BASE, SERVER_URL } from '../config';
 
-const API = 'http://localhost:5000/api';
-const SERVER = 'http://localhost:5000';
+const API = API_BASE;
+const SERVER = SERVER_URL;
 
 export default function Vision() {
   const nav = useNavigate();
@@ -115,12 +116,7 @@ export default function Vision() {
     }
   };
 
-  const navLinks = [
-    { to: '/dashboard', label: 'Home' },
-    { to: '/mood', label: 'Mood' },
-    { to: '/focus', label: 'Focus' },
-    { to: '/goals', label: 'Goals' },
-  ];
+
 
   if (loading) {
     return (

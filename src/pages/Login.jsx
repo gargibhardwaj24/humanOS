@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useGoogleLogin } from "@react-oauth/google";
 import loginImage from "../assets/loginimg.png";
 import googlepng from "../assets/google.png";
+import { SERVER_URL } from "../config";
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
@@ -21,7 +22,7 @@ export default function Login() {
       setLoading(true);
       try {
         const res = await fetch(
-          "http://localhost:5000/api/auth/google",
+          `${SERVER_URL}/api/auth/google`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -51,7 +52,7 @@ export default function Login() {
 
   const login = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/auth/login", {
+      const res = await fetch(`${SERVER_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -83,7 +84,7 @@ export default function Login() {
     if (!email) return alert("Please enter your email first.");
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5000/api/auth/forgot-password", {
+      const res = await fetch(`${SERVER_URL}/api/auth/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -104,7 +105,7 @@ export default function Login() {
     if (!otp || !newPassword) return alert("Fill all fields.");
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5000/api/auth/reset-password", {
+      const res = await fetch(`${SERVER_URL}/api/auth/reset-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, otp, newPassword }),

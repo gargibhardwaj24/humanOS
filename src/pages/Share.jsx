@@ -6,15 +6,16 @@ import { toPng } from "html-to-image";
 import { jsPDF } from "jspdf";
 import DashboardNav from "../components/DashboardNav";
 import { useTheme } from "../context/ThemeContext";
-
-const API_BASE = "http://localhost:5000/api";
+import { useUser } from "../context/UserContext";
+import { API_BASE } from "../config";
 
 export default function Share() {
   const reportRef = useRef(null);
   const { theme } = useTheme();
   const isDark = theme === "dark";
+  const { user } = useUser();
+  const userName = user.name;
 
-  const [userName, setUserName] = useState("User");
   const [moodEntries, setMoodEntries] = useState([]);
   const [focusSessions, setFocusSessions] = useState([]);
   const [goals, setGoals] = useState([]);
@@ -24,30 +25,24 @@ export default function Share() {
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) return;
-    const headers = { Authorization: `Bearer ${token}` };
-
-    apiFetch(`${API_BASE}/profile`, { headers })
-      .then((r) => r.json())
-      .then((d) => { if (d.name) setUserName(d.name); })
-      .catch(() => {});
 
     const now = new Date();
-    apiFetch(`${API_BASE}/entries?month=${now.getMonth() + 1}&year=${now.getFullYear()}`, { headers })
+    apiFetch(`${API_BASE}/entries?month=${now.getMonth() + 1}&year=${now.getFullYear()}`)
       .then((r) => r.json())
       .then((d) => setMoodEntries(Array.isArray(d) ? d : []))
       .catch(() => {});
 
-    apiFetch(`${API_BASE}/focus`, { headers })
+    apiFetch(`${API_BASE}/focus`)
       .then((r) => r.json())
       .then((d) => setFocusSessions(Array.isArray(d) ? d : []))
       .catch(() => {});
 
-    apiFetch(`${API_BASE}/goals?category=yearly&parentId=null`, { headers })
+    apiFetch(`${API_BASE}/goals?category=yearly&parentId=null`)
       .then((r) => r.json())
       .then((d) => setGoals(Array.isArray(d) ? d : []))
       .catch(() => {});
 
-    apiFetch(`${API_BASE}/tasks/history?days=7`, { headers })
+    apiFetch(`${API_BASE}/tasks/history?days=7`)
       .then((r) => r.json())
       .then((d) => setWeeklyTasks(Array.isArray(d) ? d : []))
       .catch(() => {});
@@ -164,12 +159,31 @@ export default function Share() {
     if (!reportRef.current) return;
     setExporting(true);
     try {
-      const dataUrl = await toPng(reportRef.current, {
+      const el = reportRef.current;
+      const origOverflow = el.style.overflow;
+      const origMaxH = el.style.maxHeight;
+      el.style.overflow = 'visible';
+      el.style.maxHeight = 'none';
+
+      await new Promise(r => requestAnimationFrame(r));
+
+      const dataUrl = await toPng(el, {
         quality: 1,
         pixelRatio: 2,
         backgroundColor: isDark ? "#0A0A0A" : "#F6FAE8",
-        style: { transform: "scale(1)", transformOrigin: "top left" }
+        width: el.scrollWidth,
+        height: el.scrollHeight,
+        style: {
+          transform: "scale(1)",
+          transformOrigin: "top left",
+          overflow: "visible",
+          maxHeight: "none",
+        },
       });
+
+      el.style.overflow = origOverflow;
+      el.style.maxHeight = origMaxH;
+
       const link = document.createElement("a");
       link.download = `humanOS-weekly-${weekLabel.replace(/[^a-zA-Z0-9]/g, "")}.png`;
       link.href = dataUrl;
@@ -184,20 +198,63 @@ export default function Share() {
     if (!reportRef.current) return;
     setExporting(true);
     try {
-      const dataUrl = await toPng(reportRef.current, {
+      // Force the browser to lay out the full element without clipping
+      const el = reportRef.current;
+      const origOverflow = el.style.overflow;
+      const origMaxH = el.style.maxHeight;
+      el.style.overflow = 'visible';
+      el.style.maxHeight = 'none';
+
+      // Wait one frame for layout to settle
+      await new Promise(r => requestAnimationFrame(r));
+
+      const captureWidth = el.scrollWidth;
+      const captureHeight = el.scrollHeight;
+
+      const dataUrl = await toPng(el, {
         quality: 1,
         pixelRatio: 2,
         backgroundColor: isDark ? "#0A0A0A" : "#F6FAE8",
+        width: captureWidth,
+        height: captureHeight,
+        style: {
+          transform: "scale(1)",
+          transformOrigin: "top left",
+          overflow: "visible",
+          maxHeight: "none",
+        },
       });
+
+      // Restore original styles
+      el.style.overflow = origOverflow;
+      el.style.maxHeight = origMaxH;
+
       const img = new window.Image();
       img.src = dataUrl;
       await new Promise((resolve) => { img.onload = resolve; });
 
-      const pdfWidth = 210;
-      const pdfHeight = (img.height * pdfWidth) / img.width;
-      const pdf = new jsPDF("p", "mm", [pdfWidth, pdfHeight]);
-      pdf.addImage(dataUrl, "PNG", 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`humanOS-weekly-${weekLabel.replace(/[^a-zA-Z0-9]/g, "")}.pdf`);
+      const pdfWidth = 210; // A4 width in mm
+      const imgAspect = img.height / img.width;
+      const contentHeightMm = pdfWidth * imgAspect;
+      const pageHeight = 297; // A4 height in mm
+
+      if (contentHeightMm <= pageHeight) {
+        // Content fits on a single page
+        const pdf = new jsPDF("p", "mm", [pdfWidth, contentHeightMm]);
+        pdf.addImage(dataUrl, "PNG", 0, 0, pdfWidth, contentHeightMm);
+        pdf.save(`humanOS-weekly-${weekLabel.replace(/[^a-zA-Z0-9]/g, "")}.pdf`);
+      } else {
+        // Split across multiple A4 pages
+        const pdf = new jsPDF("p", "mm", "a4");
+        const totalPages = Math.ceil(contentHeightMm / pageHeight);
+
+        for (let page = 0; page < totalPages; page++) {
+          if (page > 0) pdf.addPage();
+          const yOffset = -(page * pageHeight);
+          pdf.addImage(dataUrl, "PNG", 0, yOffset, pdfWidth, contentHeightMm);
+        }
+        pdf.save(`humanOS-weekly-${weekLabel.replace(/[^a-zA-Z0-9]/g, "")}.pdf`);
+      }
     } catch (err) {
       console.error("Export PDF failed:", err);
     }

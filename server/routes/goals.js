@@ -30,8 +30,19 @@ router.post("/", auth, async (req, res) => {
       parentCountry = null,
       parentState = null,
     } = req.body;
+
+    // Input validation
+    if (!title || typeof title !== "string" || !title.trim()) {
+      return res.status(400).json({ error: "Title is required" });
+    }
+    const validCategories = ["yearly", "monthly", "weekly", "daily"];
+    const cleanCategory = validCategories.includes(category) ? category : "yearly";
+
     const newGoal = new Goal({
-      userId: req.userId, title, description, category,
+      userId: req.userId,
+      title: title.trim().slice(0, 200),
+      description: typeof description === "string" ? description.trim().slice(0, 2000) : "",
+      category: cleanCategory,
       parentId, parentContinent, parentCountry, parentState,
     });
     const savedGoal = await newGoal.save();
@@ -44,7 +55,12 @@ router.post("/", auth, async (req, res) => {
 
 router.patch("/:id", auth, async (req, res) => {
   try {
-    const updates = req.body;
+    // Whitelist allowed fields to prevent overwriting userId, _id, etc.
+    const allowed = ["title", "description", "category", "isCompleted", "parentId", "parentContinent", "parentCountry", "parentState"];
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
     const updatedGoal = await Goal.findOneAndUpdate(
       { _id: req.params.id, userId: req.userId },
       updates,

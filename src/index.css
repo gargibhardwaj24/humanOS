@@ -77,10 +77,10 @@
   --bg-page-goals: #00160E;
 
   /* Card / Glass surfaces */
-  --bg-card: linear-gradient(135deg, #1f2022 0%, #161718 100%);
+  --bg-card: linear-gradient(135deg, #101010 0%, #161718 100%);
   --bg-card-solid: #1a1a1a;
   --bg-card-hover: #262626;
-  --bg-glass: rgba(255, 255, 255, 0.03);
+  --bg-glass: rgba(9, 9, 9, 0.03);
   --bg-glass-strong: rgba(255, 255, 255, 0.08);
 
   /* Nav */
