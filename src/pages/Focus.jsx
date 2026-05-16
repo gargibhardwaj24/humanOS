@@ -7,6 +7,7 @@ import FlipClock from '../features/vision/FlipClock';
 import ActivityGraph from '../features/vision/ActivityGraph';
 import DashboardNav from '../components/DashboardNav';
 import { useTheme } from '../context/ThemeContext';
+import { useToast } from "../context/ToastContext";
 
 // helper for tags
 const getTag = (name) => {
@@ -19,6 +20,7 @@ const getTag = (name) => {
 export default function Focus() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const toast = useToast();
 
   const [tasks, setTasks] = useState(() => {
     const saved = localStorage.getItem('focusPendingTasks');

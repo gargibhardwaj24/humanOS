@@ -4,6 +4,7 @@ import { Check, SkipForward, Clock, Flame, Zap, Leaf, ChevronDown, MessageSquare
 import { apiFetch } from '../../utils/api';
 import { getEffortEmoji, getCategoryLabel, calculateMomentum } from '../../utils/adaptiveEngine';
 import MathLoader from '../../components/MathLoader';
+import { useToast } from '../../context/ToastContext';
 
 import { API_BASE } from '../../config';
 const API = API_BASE;
@@ -21,6 +22,7 @@ const ENERGY_OPTIONS = [
 ];
 
 export default function CommandCenter({ intent, systems, userName, onSystemsUpdated }) {
+  const toast = useToast();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [energy, setEnergy] = useState(null);
@@ -162,8 +164,7 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
     };
     localStorage.setItem('focusPendingTasks', JSON.stringify([newTask, ...queue]));
     
-    // Optional: visual feedback could be a toast, but alert is easiest for now
-    alert(`"${task.title}" added to Focus mode tasks!`);
+    toast.success(`"${task.title}" added to Focus mode tasks!`);
   };
 
   const pendingTasks = tasks.filter(t => t.status === 'pending');

@@ -4,6 +4,7 @@ import { useGoogleLogin } from "@react-oauth/google";
 import loginImage from "../assets/loginimg.png";
 import googlepng from "../assets/google.png";
 import { SERVER_URL } from "../config";
+import { useToast } from "../context/ToastContext";
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
@@ -16,6 +17,7 @@ export default function Login() {
   const [newPassword, setNewPassword] = useState("");
   
   const nav = useNavigate();
+  const toast = useToast();
 
   const googleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
@@ -38,12 +40,12 @@ export default function Login() {
         
         if (data.token) {
           localStorage.setItem("token", data.token);
-          nav("/dashboard");
+          window.location.href = "/dashboard";
         } else {
-          alert(data.error || data.msg || "Google login failed");
+          toast.error(data.error || data.msg || "Google login failed");
         }
       } catch (e) {
-        alert("Google login failed: " + e.message);
+        toast.error("Google login failed: " + e.message);
       }
       setLoading(false);
     },
@@ -62,26 +64,26 @@ export default function Login() {
       const data = await res.json();
 
       if (res.status === 403 && data.requireVerification) {
-        alert(data.error);
+        toast.error(data.error);
         nav("/signup"); // Or optionally add a direct verify view here
         return;
       }
 
       if (data.token) {
         localStorage.setItem("token", data.token);
-        nav("/dashboard");
+        window.location.href = "/dashboard";
       } else {
-        alert(data.error || data.msg || "Login failed");
+        toast.error(data.error || data.msg || "Login failed");
       }
     } catch (e) {
-      alert("Server error ");
+      toast.error("Server error ");
     } finally {
       setLoading(false);
     }
   };
 
   const handleForgotPassword = async () => {
-    if (!email) return alert("Please enter your email first.");
+    if (!email) return toast.error("Please enter your email first.");
     setLoading(true);
     try {
       const res = await fetch(`${SERVER_URL}/api/auth/forgot-password`, {
@@ -93,16 +95,16 @@ export default function Login() {
       if (res.ok) {
         setView("verifyForgot");
       } else {
-        alert(data.error || "Failed to send reset email");
+        toast.error(data.error || "Failed to send reset email");
       }
     } catch (error) {
-      alert("Server error.");
+      toast.error("Server error.");
     }
     setLoading(false);
   };
 
   const resetPassword = async () => {
-    if (!otp || !newPassword) return alert("Fill all fields.");
+    if (!otp || !newPassword) return toast.error("Fill all fields.");
     setLoading(true);
     try {
       const res = await fetch(`${SERVER_URL}/api/auth/reset-password`, {
@@ -112,15 +114,15 @@ export default function Login() {
       });
       const data = await res.json();
       if (res.ok) {
-        alert("Password reset successful! Please log in.");
+        toast.success("Password reset successful! Please log in.");
         setView("login");
         setPassword("");
         setOtp("");
       } else {
-        alert(data.error || "Failed to reset password.");
+        toast.error(data.error || "Failed to reset password.");
       }
     } catch (error) {
-      alert("Server error.");
+      toast.error("Server error.");
     }
     setLoading(false);
   }

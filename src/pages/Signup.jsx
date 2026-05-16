@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import loginImage from "../assets/loginimg.png";
 import { SERVER_URL } from "../config";
+import { useToast } from "../context/ToastContext";
 
 export default function Signup() {
   const [step, setStep] = useState(1);
@@ -11,9 +12,10 @@ export default function Signup() {
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const nav = useNavigate();
+  const toast = useToast();
 
   const signup = async () => {
-    if (!email || !password) return alert("Please fill all fields.");
+    if (!email || !password) return toast.error("Please fill all fields.");
     setLoading(true);
     try {
       const res = await fetch(`${SERVER_URL}/api/auth/signup`, {
@@ -26,19 +28,19 @@ export default function Signup() {
       const data = await res.json();
 
       if (res.ok) {
-        alert("Account created! You can now log in.");
+        toast.success("Account created! You can now log in.");
         nav("/");
       } else {
-        alert(data.error || "Signup failed");
+        toast.error(data.error || "Signup failed");
       }
     } catch (e) {
-      alert("Server error occurred");
+      toast.error("Server error occurred");
     }
     setLoading(false);
   };
 
   const verifyOTP = async () => {
-    if (!otp) return alert("Please enter the OTP.");
+    if (!otp) return toast.error("Please enter the OTP.");
     setLoading(true);
     try {
       const res = await fetch(`${SERVER_URL}/api/auth/verify-signup`, {
@@ -54,10 +56,10 @@ export default function Signup() {
         localStorage.setItem("token", data.token);
         nav("/dashboard");
       } else {
-        alert(data.error || "Verification failed");
+        toast.error(data.error || "Verification failed");
       }
     } catch (e) {
-      alert("Server error occurred");
+      toast.error("Server error occurred");
     }
     setLoading(false);
   };
