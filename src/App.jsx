@@ -21,19 +21,27 @@ function Protected({ children }) {
   return children;
 }
 
+const PUBLIC_PATHS = ["/", "/signup", "/privacy", "/terms", "/support"];
+const isAppPath = (p) => !PUBLIC_PATHS.includes(p);
+
 function App() {
   const location = useLocation();
-  const [loading, setLoading] = useState(false);
+  // Show the loader on initial mount of any app page when there's a token —
+  // this covers cold loads (reopened tab), OAuth full-page redirects, and
+  // the login → dashboard window.location.href jump. SPA transitions are
+  // handled by the layout effect below.
+  const [loading, setLoading] = useState(() =>
+    isAppPath(location.pathname) && !!localStorage.getItem("token")
+  );
   const prevPath = useRef(location.pathname);
 
-  // Show the branded humanOS loader ONLY when transitioning from login/signup to an app page
   React.useLayoutEffect(() => {
     if (prevPath.current !== location.pathname) {
       const wasAuthPage = prevPath.current === "/" || prevPath.current === "/signup";
-      const isAppPage = location.pathname !== "/" && location.pathname !== "/signup";
+      const nowAppPage = isAppPath(location.pathname);
       prevPath.current = location.pathname;
 
-      if (wasAuthPage && isAppPage) {
+      if (wasAuthPage && nowAppPage) {
         setLoading(true);
       } else {
         setLoading(false);

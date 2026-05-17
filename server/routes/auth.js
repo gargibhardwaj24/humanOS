@@ -93,8 +93,11 @@ router.post("/google", authLimiter, async (req, res) => {
         isVerified: true
       });
     } else {
-      user.name = authName;
-      if (authAvatar) user.avatar = authAvatar;
+      // Only seed name/avatar from Google when the user hasn't set their own.
+      // Otherwise every re-login would wipe out edits the user made on the
+      // profile page.
+      if (!user.name) user.name = authName;
+      if (!user.avatar && authAvatar) user.avatar = authAvatar;
       user.isVerified = true;
       await user.save();
     }
