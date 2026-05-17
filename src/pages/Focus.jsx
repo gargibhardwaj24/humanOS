@@ -522,16 +522,16 @@ export default function Focus() {
 
         {/* Footer Area */}
         <div className="mt-32 text-center flex flex-col items-center">
-            <div className="flex gap-8 mb-10">
+            {/* <div className="flex gap-8 mb-10">
                <a href="#" className="text-xs font-semibold text-[#849a7a] hover:text-[#31561f] transition-colors">Privacy</a>
                <a href="#" className="text-xs font-semibold text-[#849a7a] hover:text-[#31561f] transition-colors">Terms</a>
                <a href="#" className="text-xs font-semibold text-[#849a7a] hover:text-[#31561f] transition-colors">Support</a>
-            </div>
+            </div> */}
             
             <h1 className="text-7xl sm:text-9xl font-black text-[#849a7a] opacity-10 tracking-tight select-none mb-4">humanOS</h1>
-            <p className="text-[10px] text-[#849a7a] font-serif italic text-center w-full pb-8">
+            {/* <p className="text-[10px] text-[#849a7a] font-serif italic text-center w-full pb-8">
                Focused with humanOS © {new Date().getFullYear()}
-            </p>
+            </p> */}
         </div>
 
       </div>

@@ -51,8 +51,12 @@ export const apiFetch = async (url, options = {}) => {
       return await fetch(url, options);
     } else if (newToken === "LOGOUT") {
       const isFocusing = localStorage.getItem('isFocusMode') === 'true';
-      if (!isFocusing) {
-        localStorage.removeItem("token");
+      const onLoginPage = window.location.pathname === "/";
+      // Always clear the dead token so the login form shows on next render.
+      localStorage.removeItem("token");
+      // Only force a navigation if we're somewhere that needs auth —
+      // redirecting "/" to "/" creates an infinite reload loop.
+      if (!isFocusing && !onLoginPage) {
         window.location.href = "/";
       }
     }
