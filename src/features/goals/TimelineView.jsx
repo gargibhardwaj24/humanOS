@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Check, TrendingUp, Calendar, Award, ChevronDown, Flame, Target } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
+import { getToken } from '../../utils/authToken';
 import MathLoader from '../../components/MathLoader';
 
 import { API_BASE } from '../../config';
@@ -15,7 +16,7 @@ export default function TimelineView({ intent, systems }) {
     const fetchHistory = async () => {
       if (!intent?._id) return;
       try {
-        const token = localStorage.getItem('token');
+        const token = getToken();
         const res = await apiFetch(`${API}/tasks/history?days=90&intentId=${intent._id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });

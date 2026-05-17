@@ -13,11 +13,10 @@ import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import Support from "./pages/Support";
 import Share from "./pages/Share";
+import { initAuth, getToken } from "./utils/authToken";
 
 function Protected({ children }) {
-  const token = localStorage.getItem("token");
-
-  if (!token) return <Navigate to="/" replace />;
+  if (!getToken()) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -26,14 +25,17 @@ const isAppPath = (p) => !PUBLIC_PATHS.includes(p);
 
 function App() {
   const location = useLocation();
-  // Show the loader on initial mount of any app page when there's a token —
-  // this covers cold loads (reopened tab), OAuth full-page redirects, and
-  // the login → dashboard window.location.href jump. SPA transitions are
-  // handled by the layout effect below.
-  const [loading, setLoading] = useState(() =>
-    isAppPath(location.pathname) && !!localStorage.getItem("token")
-  );
+  const [authReady, setAuthReady] = useState(false);
+  // Show the loader on initial mount of any app page — covers cold loads
+  // (reopened tab), OAuth full-page redirects, and the login → dashboard
+  // window.location.href jump. SPA transitions are handled by the layout
+  // effect below.
+  const [loading, setLoading] = useState(() => isAppPath(location.pathname));
   const prevPath = useRef(location.pathname);
+
+  useEffect(() => {
+    initAuth().finally(() => setAuthReady(true));
+  }, []);
 
   React.useLayoutEffect(() => {
     if (prevPath.current !== location.pathname) {
@@ -75,6 +77,10 @@ function App() {
     document.addEventListener('dblclick', handleDoubleClick);
     return () => document.removeEventListener('dblclick', handleDoubleClick);
   }, []);
+
+  if (!authReady && isAppPath(location.pathname)) {
+    return <Loader />;
+  }
 
   return (
     <>

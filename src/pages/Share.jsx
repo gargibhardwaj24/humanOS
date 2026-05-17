@@ -1,4 +1,5 @@
 import { apiFetch } from "../utils/api";
+import { getToken } from "../utils/authToken";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { ArrowLeft, Download, Image as ImageIcon, FileText, CheckCircle2, XCircle, Brain, Zap, Target, TrendingUp, BarChart3, Activity } from "lucide-react";
@@ -23,8 +24,7 @@ export default function Share() {
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
+    if (!getToken()) return;
 
     const now = new Date();
     apiFetch(`${API_BASE}/entries?month=${now.getMonth() + 1}&year=${now.getFullYear()}`)

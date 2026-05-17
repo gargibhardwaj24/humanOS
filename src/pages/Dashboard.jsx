@@ -1,4 +1,5 @@
 import { apiFetch } from "../utils/api";
+import { getToken } from "../utils/authToken";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useNavigate, NavLink } from "react-router-dom";
 import { ArrowRight, Zap, ChevronLeft, ChevronRight, Settings } from "lucide-react";
@@ -33,8 +34,7 @@ export default function Dashboard() {
   }, [dailyMoodGoal]);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
+    if (!getToken()) return;
 
     const now = new Date();
     apiFetch(`${API_BASE}/entries?month=${now.getMonth() + 1}&year=${now.getFullYear()}`)

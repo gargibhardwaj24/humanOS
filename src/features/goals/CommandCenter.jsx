@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, SkipForward, Clock, Flame, Zap, Leaf, ChevronDown, MessageSquare, Sun, Moon, CloudSun, Battery, BatteryMedium, BatteryFull, Target } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
+import { getToken } from '../../utils/authToken';
 import { getEffortEmoji, getCategoryLabel, calculateMomentum } from '../../utils/adaptiveEngine';
 import MathLoader from '../../components/MathLoader';
 import { useToast } from '../../context/ToastContext';
@@ -40,7 +41,7 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
   const fetchTasksAndEnergy = async () => {
     if (!intent?._id) return;
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const headers = { Authorization: `Bearer ${token}` };
 
       // 1. Fetch or Generate Tasks — scoped to THIS intent
@@ -102,7 +103,7 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
   const handleComplete = async (taskId) => {
     setCompletingId(taskId);
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const res = await apiFetch(`${API}/tasks/${taskId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -122,7 +123,7 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
 
   const handleSkip = async (taskId) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const res = await apiFetch(`${API}/tasks/${taskId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -139,7 +140,7 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
 
   const handleDefer = async (taskId) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const res = await apiFetch(`${API}/tasks/${taskId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

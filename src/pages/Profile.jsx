@@ -1,4 +1,5 @@
 import { apiFetch } from "../utils/api";
+import { logout } from "../utils/authToken";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { User as UserIcon, Mail, Calendar, ArrowLeft, Check, Camera, LogOut, ZoomIn, ZoomOut, X } from "lucide-react";
@@ -293,7 +294,7 @@ export default function Profile() {
           <h2 className="text-xs font-bold uppercase tracking-widest pl-2 mb-4" style={{ color: 'var(--text-muted)' }}>Account</h2>
           <button
             onClick={() => {
-              localStorage.removeItem("token");
+              logout();
               nav("/");
             }}
             className="w-full flex items-center gap-3 px-5 py-3.5 rounded-2xl font-semibold transition-colors cursor-pointer"

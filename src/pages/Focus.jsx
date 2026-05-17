@@ -1,4 +1,5 @@
 import { apiFetch } from "../utils/api";
+import { getToken } from "../utils/authToken";
 import { API_BASE } from "../config";
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -105,7 +106,7 @@ export default function Focus() {
              try {
                await apiFetch(`${API_BASE}/focus/${focusDbId}`, {
                  method: "PUT",
-                 headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
+                 headers: { "Content-Type": "application/json", "Authorization": `Bearer ${getToken()}` },
                  body: JSON.stringify({ actualDuration: actualMins, status: 'in_progress' })
                });
              } catch (err) {}
@@ -236,7 +237,7 @@ export default function Focus() {
     try {
       const resp = await apiFetch(`${API_BASE}/focus`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${getToken()}` },
         body: JSON.stringify({
           taskName: taskObj.name,
           duration: duration,
@@ -267,7 +268,7 @@ export default function Focus() {
       try {
         const resp = await apiFetch(`${API_BASE}/focus/${currentDbId}`, {
           method: "PUT",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${getToken()}` },
           body: JSON.stringify({ actualDuration, status: "abandoned" })
         });
         if (!resp || !resp.ok) {
@@ -304,7 +305,7 @@ export default function Focus() {
       try {
         const resp = await apiFetch(`${API_BASE}/focus/${currentDbId}`, {
           method: "PUT",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${getToken()}` },
           body: JSON.stringify({ actualDuration, status: "completed" })
         });
         if (!resp || !resp.ok) {

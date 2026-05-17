@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useGoogleLogin } from "@react-oauth/google";
 import loginImage from "../assets/loginimg.png";
 import googlepng from "../assets/google.png";
-import { SERVER_URL, API_BASE } from "../config";
-import { apiFetch } from "../utils/api";
+import { SERVER_URL } from "../config";
+import { setToken, initAuth, getToken } from "../utils/authToken";
 import { useToast } from "../context/ToastContext";
 
 export default function Login() {
@@ -21,22 +21,19 @@ export default function Login() {
   const nav = useNavigate();
   const toast = useToast();
 
-  // Instagram-style auto-login: if we already have a valid session
-  // (localStorage access token, or a refresh cookie that still works),
-  // skip the login form and jump straight to the dashboard.
+  // Instagram-style auto-login: wait for initAuth() to attempt re-hydrating
+  // the access token from the httpOnly refresh cookie. If it succeeded, skip
+  // the form and jump straight to the dashboard.
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      try {
-        const res = await apiFetch(`${API_BASE}/profile`);
-        if (!cancelled && res && res.ok) {
-          window.location.replace("/dashboard");
-          return;
-        }
-      } catch {
-        // network error — fall through to the login form
+      await initAuth();
+      if (cancelled) return;
+      if (getToken()) {
+        window.location.replace("/dashboard");
+        return;
       }
-      if (!cancelled) setCheckingSession(false);
+      setCheckingSession(false);
     })();
     return () => { cancelled = true; };
   }, []);
@@ -61,7 +58,7 @@ export default function Login() {
         const data = await res.json();
         
         if (data.token) {
-          localStorage.setItem("token", data.token);
+          setToken(data.token);
           window.location.href = "/dashboard";
         } else {
           toast.error(data.error || data.msg || "Google login failed");
@@ -92,7 +89,7 @@ export default function Login() {
       }
 
       if (data.token) {
-        localStorage.setItem("token", data.token);
+        setToken(data.token);
         window.location.href = "/dashboard";
       } else {
         toast.error(data.error || data.msg || "Login failed");

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowLeft, Check, Plus, X, Sparkles, Target, Sliders, Send, Bot, User, Clock, Zap, Info, ChevronUp } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
+import { getToken } from '../../utils/authToken';
 import { useNavigate } from 'react-router-dom';
 import MathLoader from '../../components/MathLoader';
 
@@ -42,7 +43,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
 
   useEffect(() => {
     if (!userNameProp) {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       if (token) {
         apiFetch(`${API}/profile`, { headers: { Authorization: `Bearer ${token}` } })
           .then(r => r.json()).then(d => { if (d.name) setUserName(d.name); }).catch(() => {});
@@ -62,7 +63,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
     setLoading(true);
     setError('');
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const res = await apiFetch(`${API}/gemini/ask-questions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -91,7 +92,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
     setLoading(true);
     setError('');
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const answersArr = questions.map(q => ({ question: q.question, answer: answers[q.id] }));
       const res = await apiFetch(`${API}/gemini/generate-plan`, {
         method: 'POST',
@@ -122,7 +123,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
     setSaving(true);
     setError('');
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       if (!token) { setError('Not logged in. Please log in and try again.'); setSaving(false); return; }
 
       const enabledSystems = systems.filter(s => s.enabled && s.name.trim());

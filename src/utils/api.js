@@ -1,11 +1,12 @@
 import { SERVER_URL } from "../config";
+import { getToken, setToken, clearToken } from "./authToken";
 
 let isRefreshing = false;
 let refreshPromise = null;
 
 export const apiFetch = async (url, options = {}) => {
-  let token = localStorage.getItem("token");
-  
+  let token = getToken();
+
   if (!options.headers) options.headers = {};
   if (token && !options.headers["Authorization"]) {
     options.headers["Authorization"] = `Bearer ${token}`;
@@ -25,7 +26,7 @@ export const apiFetch = async (url, options = {}) => {
         if (refreshRes.ok) {
           const data = await refreshRes.json();
           if (data.token) {
-            localStorage.setItem("token", data.token);
+            setToken(data.token);
             return data.token;
           }
         }
@@ -53,7 +54,7 @@ export const apiFetch = async (url, options = {}) => {
       const isFocusing = localStorage.getItem('isFocusMode') === 'true';
       const onLoginPage = window.location.pathname === "/";
       // Always clear the dead token so the login form shows on next render.
-      localStorage.removeItem("token");
+      clearToken();
       // Only force a navigation if we're somewhere that needs auth —
       // redirecting "/" to "/" creates an infinite reload loop.
       if (!isFocusing && !onLoginPage) {

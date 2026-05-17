@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import loginImage from "../assets/loginimg.png";
 import { SERVER_URL } from "../config";
+import { setToken } from "../utils/authToken";
 import { useToast } from "../context/ToastContext";
 
 export default function Signup() {
@@ -53,7 +54,7 @@ export default function Signup() {
       const data = await res.json();
 
       if (res.ok && data.token) {
-        localStorage.setItem("token", data.token);
+        setToken(data.token);
         nav("/dashboard");
       } else {
         toast.error(data.error || "Verification failed");

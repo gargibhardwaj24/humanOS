@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, X, Link2, Upload, ArrowLeft, Trash2, Image as ImageIcon } from 'lucide-react';
 import { useNavigate, NavLink } from 'react-router-dom';
 import { apiFetch } from '../utils/api';
+import { getToken } from '../utils/authToken';
 import MathLoader from '../components/MathLoader';
 import DashboardNav from '../components/DashboardNav';
 import { useTheme } from '../context/ThemeContext';
@@ -27,7 +28,7 @@ export default function Vision() {
 
   const fetchPins = useCallback(async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const res = await apiFetch(`${API}/vision`, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -52,7 +53,7 @@ export default function Vision() {
     if (!urlInput.trim()) return;
     setUploading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const res = await apiFetch(`${API}/vision/url`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -77,7 +78,7 @@ export default function Vision() {
     if (!file) return;
     setUploading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const formData = new FormData();
       formData.append('image', file);
       formData.append('caption', caption);
@@ -103,7 +104,7 @@ export default function Vision() {
   const deletePin = async (id) => {
     setDeletingId(id);
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       await apiFetch(`${API}/vision/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }

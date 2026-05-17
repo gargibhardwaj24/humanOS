@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Target, Pause, Play, ChevronDown, ChevronUp, TrendingUp, Flame, Award, Plus, X, Check, RotateCcw } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
+import { getToken } from '../../utils/authToken';
 import { getSystemHealthColor, rebalanceWeights } from '../../utils/adaptiveEngine';
 
 import { API_BASE } from '../../config';
@@ -17,7 +18,7 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
 
   const handleWeightChange = async (systemId, newWeight) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const res = await apiFetch(`${API}/intents/${intent._id}/systems/${systemId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -34,7 +35,7 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
 
   const handleToggleActive = async (systemId, isActive) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const res = await apiFetch(`${API}/intents/${intent._id}/systems/${systemId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -52,7 +53,7 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
   const handleAddSystem = async () => {
     if (!newName.trim()) return;
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const res = await apiFetch(`${API}/intents/${intent._id}/systems`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -76,7 +77,7 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
   const handleAutoRebalance = async () => {
     setRebalancing(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
       const behaviorRes = await apiFetch(`${API}/tasks/behavior/summary?intentId=${intent._id}&days=14`, { headers });

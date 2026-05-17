@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Paintbrush, Flower2, TrendingUp, CheckCircle2, Edit3, Plus, X, Target, Code, BookOpen, Cloud, Server, Terminal, GitBranch, Shield, Users, Mic, FolderCode, FileText, Hammer, Brain, Rocket, Search, Repeat, Layout, PenTool, Dumbbell, Apple, Moon, ClipboardList, MessageCircle, Sparkles, ArrowRight, BarChart3 } from 'lucide-react';
 import { apiFetch } from "../../utils/api";
+import { getToken } from "../../utils/authToken";
 import { useNavigate } from 'react-router-dom';
 import MathLoader from '../../components/MathLoader';
 import DashboardNav from '../../components/DashboardNav';
@@ -86,8 +87,7 @@ export default function GoalUniverse() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
+    if (!getToken()) return;
     const headers = { "Authorization": `Bearer ${token}` };
 
     Promise.all([

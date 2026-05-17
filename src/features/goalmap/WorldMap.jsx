@@ -1,4 +1,5 @@
 import { apiFetch } from "../../utils/api";
+import { getToken } from "../../utils/authToken";
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ComposableMap, Geographies, Geography, ZoomableGroup, Marker } from 'react-simple-maps';
 import { WORLD_TOPO_URL, TARGET_CONTINENTS } from './MapShapes';
@@ -602,7 +603,7 @@ export default function WorldMap({ yearlyGoal, onBack }) {
   useEffect(() => {
     if (!yearlyGoal) return;
     if (yearlyGoal._id?.startsWith('demo')) return;
-    const token = localStorage.getItem("token");
+    const token = getToken();
     apiFetch(`${API}?category=quarterly&parentId=${yearlyGoal._id}`, { headers: { "Authorization": `Bearer ${token}` } })
       .then(r => r.json()).then(setQuarterlyGoals).catch(() => {});
   }, [yearlyGoal]);
@@ -612,7 +613,7 @@ export default function WorldMap({ yearlyGoal, onBack }) {
     const qGoal = quarterlyGoals.find(g => g.parentContinent === selectedCountryCode);
     if (!qGoal || qGoal._id?.startsWith('demo')) return;
 
-    const token = localStorage.getItem("token");
+    const token = getToken();
     apiFetch(`${API}?category=weekly&parentId=${qGoal._id}`, { headers: { "Authorization": `Bearer ${token}` } })
       .then(r => r.json()).then(setWeeklyGoals).catch(() => {});
   }, [selectedCountryCode, quarterlyGoals]);
@@ -652,7 +653,7 @@ export default function WorldMap({ yearlyGoal, onBack }) {
       return;
     }
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const res = await apiFetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -690,7 +691,7 @@ export default function WorldMap({ yearlyGoal, onBack }) {
       return;
     }
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const res = await apiFetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },

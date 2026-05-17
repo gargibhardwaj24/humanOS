@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../../utils/api';
+import { getToken } from '../../utils/authToken';
 import CommandCenter from './CommandCenter';
 import SystemsDashboard from './SystemsDashboard';
 import TimelineView from './TimelineView';
@@ -36,7 +37,7 @@ export default function GoalEngine() {
   const fetchIntentAndSystems = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
+      const token = getToken();
       if (!token || !intentId) return;
       const headers = { Authorization: `Bearer ${token}` };
 
@@ -73,7 +74,7 @@ export default function GoalEngine() {
       return;
     }
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken();
       const res = await apiFetch(`${API}/intents/${intentId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
