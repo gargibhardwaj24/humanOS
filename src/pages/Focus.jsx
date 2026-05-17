@@ -522,7 +522,7 @@ export default function Focus() {
 
         {/* Footer Area */}
         <div className="mt-32 text-center flex flex-col items-center">
-            {/* <div className="flex gap-8 mb-10">
+            {/* <div classNgame="flex gap-8 mb-10">
                <a href="#" className="text-xs font-semibold text-[#849a7a] hover:text-[#31561f] transition-colors">Privacy</a>
                <a href="#" className="text-xs font-semibold text-[#849a7a] hover:text-[#31561f] transition-colors">Terms</a>
                <a href="#" className="text-xs font-semibold text-[#849a7a] hover:text-[#31561f] transition-colors">Support</a>
