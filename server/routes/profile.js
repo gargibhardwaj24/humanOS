@@ -26,11 +26,17 @@ router.patch("/", auth, async (req, res) => {
 
     if (avatar !== undefined) {
       if (typeof avatar !== "string") return res.status(400).json({ error: "Invalid avatar" });
-      // Allow empty string (clear avatar), Google CDN URLs, or standard https URLs
-      if (avatar === "" || avatar.startsWith("https://")) {
+      // Allow: empty (clear avatar), https URLs (Google CDN), or base64 data URLs
+      // (which the Profile crop UI produces). The express.json 1mb body limit
+      // caps how big a data URL can be in practice.
+      if (avatar === "") {
+        updates.avatar = "";
+      } else if (avatar.startsWith("https://")) {
         updates.avatar = avatar.slice(0, 500);
+      } else if (avatar.startsWith("data:image/")) {
+        updates.avatar = avatar;
       } else {
-        return res.status(400).json({ error: "Avatar must be an HTTPS URL" });
+        return res.status(400).json({ error: "Avatar must be an HTTPS URL or image data URL" });
       }
     }
 
