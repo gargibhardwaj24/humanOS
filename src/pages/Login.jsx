@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useGoogleLogin } from "@react-oauth/google";
 import loginImage from "../assets/loginimg.png";
 import googlepng from "../assets/google.png";
-import { SERVER_URL } from "../config";
+import { SERVER_URL, API_BASE } from "../config";
+import { apiFetch } from "../utils/api";
 import { useToast } from "../context/ToastContext";
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   
@@ -18,6 +20,26 @@ export default function Login() {
   
   const nav = useNavigate();
   const toast = useToast();
+
+  // Instagram-style auto-login: if we already have a valid session
+  // (localStorage access token, or a refresh cookie that still works),
+  // skip the login form and jump straight to the dashboard.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiFetch(`${API_BASE}/profile`);
+        if (!cancelled && res && res.ok) {
+          window.location.replace("/dashboard");
+          return;
+        }
+      } catch {
+        // network error — fall through to the login form
+      }
+      if (!cancelled) setCheckingSession(false);
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const googleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
@@ -125,6 +147,10 @@ export default function Login() {
       toast.error("Server error.");
     }
     setLoading(false);
+  }
+
+  if (checkingSession) {
+    return <div className="min-h-screen bg-[#0d0d0d]" />;
   }
 
   return (

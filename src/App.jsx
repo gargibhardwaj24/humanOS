@@ -41,6 +41,11 @@ function App() {
     }
   }, [location.pathname]);
 
+  // Scroll to top on route change
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
   useEffect(() => {
     const handleDoubleClick = (e) => {
       // Ignore double clicks on interactive elements
