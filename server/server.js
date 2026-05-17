@@ -36,11 +36,17 @@ app.use(cookieParser());
 // Auth routes have their own stricter limiters that override this
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 200, // 200 requests per window per IP
+  max: 2000, // 2000 requests per window per IP — dashboard fires 5+ calls per page load
   message: { error: "Too many requests. Please slow down." },
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => req.path.startsWith("/uploads"), // don't rate-limit static files
+  skip: (req) => {
+    if (req.path.startsWith("/uploads")) return true;
+    // Never rate-limit the silent token refresh — hitting the limit here
+    // would silently log users out. The /auth/login limiter is the gate.
+    if (req.path === "/auth/refresh") return true;
+    return false;
+  },
 });
 app.use("/api/", apiLimiter);
 
