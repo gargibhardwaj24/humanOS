@@ -60,6 +60,8 @@ async function callGemini(prompt, { useTaskKey = false } = {}) {
 
 /**
  * Get a user-friendly error message from a Gemini error.
+ * Never leaks server config (env var names, billing pages, etc) — the real
+ * cause goes to the server logs via console.error in the route handler.
  */
 function getErrorMessage(err) {
   const msg = err.message || "";
@@ -68,19 +70,19 @@ function getErrorMessage(err) {
     msg.includes("429") ||
     msg.includes("RESOURCE_EXHAUSTED")
   ) {
-    return "API quota exceeded. Please wait a minute and try again, or check your billing at ai.google.dev.";
+    return "The AI assistant is busy right now. Please try again in a minute.";
   }
   if (msg.includes("API_KEY") || msg.includes("API key")) {
-    return "Invalid Gemini API key. Please check your GEMINI_API_KEY in .env.";
+    return "The AI assistant is temporarily unavailable. Please try again later.";
   }
   if (
     err.status === 404 ||
     msg.includes("not found") ||
     msg.includes("not supported")
   ) {
-    return "The AI model is currently unavailable. Please try again in a moment.";
+    return "The AI assistant is temporarily unavailable. Please try again later.";
   }
-  return "Failed to generate. Please try again.";
+  return "Something went wrong. Please try again.";
 }
 
 module.exports = { callGemini, getErrorMessage };
