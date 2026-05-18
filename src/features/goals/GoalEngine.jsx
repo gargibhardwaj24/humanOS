@@ -10,6 +10,7 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import MathLoader from '../../components/MathLoader';
 import DashboardNav from '../../components/DashboardNav';
 import { useTheme } from '../../context/ThemeContext';
+import { useUser } from '../../context/UserContext';
 
 import { API_BASE } from '../../config';
 const API = API_BASE;
@@ -24,6 +25,8 @@ export default function GoalEngine() {
   const { intentId } = useParams();
   const nav = useNavigate();
   const { theme } = useTheme();
+  const { user } = useUser();
+  const userName = user.name;
   const isDark = theme === 'dark';
   const [activeIntent, setActiveIntent] = useState(null);
   const [systems, setSystems] = useState([]);
