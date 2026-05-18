@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { apiFetch } from "../utils/api";
-import { getToken } from "../utils/authToken";
+import { getToken, initAuth } from "../utils/authToken";
 import { API_BASE } from "../config";
 
 const UserContext = createContext(null);
@@ -29,8 +29,12 @@ export function UserProvider({ children }) {
     }
   }, []);
 
+  // Wait for the refresh-cookie → access-token hydration to finish before
+  // hitting /profile. Without this, the first fetchUser fires while
+  // getToken() is still null on a cold reload and bails out, leaving the
+  // greeting stuck on the default "User".
   useEffect(() => {
-    fetchUser();
+    initAuth().finally(() => fetchUser());
   }, [fetchUser]);
 
   // Expose a way for Profile page to update context after edits
