@@ -249,8 +249,16 @@ export default function Focus() {
         const dbData = await resp.json();
         setFocusDbId(dbData._id);
         localStorage.setItem('focusDbId', dbData._id);
+      } else {
+        // Without a DB id, the completion PUT later will be skipped and the
+        // session won't show up on the dashboard or rhythm graph. Warn now
+        // so the user can stop or retry instead of focusing for nothing.
+        toast.error("Couldn't start tracking on the server — this session won't be saved. Try again or check your connection.");
       }
-    } catch(err) { console.error(err); }
+    } catch(err) {
+      console.error(err);
+      toast.error("Couldn't start tracking on the server — this session won't be saved. Try again or check your connection.");
+    }
   };
 
   const handleStopFocus = async () => {

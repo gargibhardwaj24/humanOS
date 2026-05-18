@@ -28,9 +28,9 @@ router.post("/", auth, async (req, res) => {
   try {
     const { taskName, duration, actualDuration, status } = req.body;
 
-    // Input validation
-    const validStatuses = ["completed", "abandoned", "in-progress"];
-    const cleanStatus = validStatuses.includes(status) ? status : "in-progress";
+    // Input validation — must match FocusSession model enum exactly
+    const validStatuses = ["completed", "abandoned", "in_progress"];
+    const cleanStatus = validStatuses.includes(status) ? status : "in_progress";
     
     const newSession = new FocusSession({
       userId: req.userId,
