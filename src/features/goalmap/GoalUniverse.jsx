@@ -88,11 +88,10 @@ export default function GoalUniverse() {
 
   useEffect(() => {
     if (!getToken()) return;
-    const headers = { "Authorization": `Bearer ${token}` };
 
     Promise.all([
-      apiFetch(`${API}/intents/stats`, { headers }).then(r => r.json()),
-      apiFetch(`${API}/profile`, { headers }).then(r => r.json())
+      apiFetch(`${API}/intents/stats`).then(r => r.json()),
+      apiFetch(`${API}/profile`).then(r => r.json())
     ]).then(([intentData, profileData]) => {
       if (Array.isArray(intentData)) setIntents(intentData);
       if (profileData && !profileData.error) setUserProfile(profileData);
