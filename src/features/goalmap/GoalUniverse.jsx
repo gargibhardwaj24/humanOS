@@ -341,8 +341,8 @@ export default function GoalUniverse() {
       </div>
 
       {/* Bottom dashboard metrics */}
-      <div className="flex flex-col lg:flex-row items-center lg:items-stretch relative z-20 w-[90%] max-w-[900px] shrink-0 gap-6 mb-8 mt-4">
-         {/* Progress card */}
+      {/* <div className="flex flex-col lg:flex-row items-center lg:items-stretch relative z-20 w-[90%] max-w-[900px] shrink-0 gap-6 mb-8 mt-4">
+         {/* Progress card *\/}
          <div className="w-full lg:w-[280px] shrink-0" style={{
            background: 'var(--bg-card-solid)', backdropFilter: 'blur(10px)',
            borderRadius: 32, padding: 32, boxShadow: 'var(--shadow-lg)', border: '1px solid var(--border-card)'
@@ -367,9 +367,9 @@ export default function GoalUniverse() {
             )}
          </div>
 
-         {/* Focus of the month */}
+         {/* Focus of the month *\/}
          <div className="flex-1 flex flex-col sm:flex-row items-center sm:justify-between w-full gap-6 sm:gap-0" style={{
-           background: 'var(--accent)', 
+           background: 'var(--accent)',
            borderRadius: 32, padding: '28px 32px',
            boxShadow: 'var(--shadow-xl)'
          }}>
@@ -377,20 +377,20 @@ export default function GoalUniverse() {
                <h3 style={{ color: 'var(--bg-primary)', fontSize: 24, fontWeight: 800, letterSpacing: '-0.5px' }}>Focus of the Month</h3>
                {isEditingFocus ? (
                  <div style={{ marginTop: 12 }}>
-                   <input 
-                     value={focusTitle} 
-                     onChange={e => setFocusTitle(e.target.value)} 
+                   <input
+                     value={focusTitle}
+                     onChange={e => setFocusTitle(e.target.value)}
                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: 'none', background: 'rgba(0,0,0,0.1)', color: 'var(--bg-primary)', fontWeight: 700, outline: 'none', marginBottom: 8, boxSizing: 'border-box' }}
                      placeholder="Focus Title"
                    />
-                   <textarea 
-                     value={focusDesc} 
-                     onChange={e => setFocusDesc(e.target.value)} 
+                   <textarea
+                     value={focusDesc}
+                     onChange={e => setFocusDesc(e.target.value)}
                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: 'none', background: 'rgba(0,0,0,0.1)', color: 'var(--bg-primary)', fontSize: 14, minHeight: 60, outline: 'none', resize: 'vertical', marginBottom: 8, boxSizing: 'border-box' }}
                      placeholder="Focus Description"
                    />
                    <button onClick={() => setIsEditingFocus(false)} style={{
-                     marginTop: 8, background: 'var(--bg-primary)', color: 'var(--accent)', border: 'none', borderRadius: 20, 
+                     marginTop: 8, background: 'var(--bg-primary)', color: 'var(--accent)', border: 'none', borderRadius: 20,
                      padding: '8px 20px', cursor: 'pointer', fontWeight: 600, fontSize: 13
                    }}>
                      Save Focus
@@ -402,7 +402,7 @@ export default function GoalUniverse() {
                       "{focusTitle}" — {focusDesc}
                    </p>
                    <button style={{
-                     marginTop: 24, background: 'var(--bg-primary)', color: 'var(--accent)', border: 'none', borderRadius: 24, 
+                     marginTop: 24, background: 'var(--bg-primary)', color: 'var(--accent)', border: 'none', borderRadius: 24,
                      padding: '12px 24px', cursor: 'pointer', fontWeight: 600, fontSize: 14,
                      transition: 'all 0.2s'
                    }}
@@ -413,29 +413,29 @@ export default function GoalUniverse() {
                  </>
                )}
             </div>
-            <div 
+            <div
               style={{ position: 'relative', cursor: 'pointer', display: 'flex', flexShrink: 0 }}
               onMouseEnter={() => setIsHoveringPic(true)}
               onMouseLeave={() => setIsHoveringPic(false)}
             >
-               <input 
-                 type="file" 
-                 accept="image/*" 
-                 onChange={handleImageUpload} 
-                 style={{ display: 'none' }} 
-                 id="focus-image-upload" 
+               <input
+                 type="file"
+                 accept="image/*"
+                 onChange={handleImageUpload}
+                 style={{ display: 'none' }}
+                 id="focus-image-upload"
                />
                <label htmlFor="focus-image-upload" style={{ display: 'block', cursor: 'pointer', margin: 0 }}>
-                 <img 
-                   src={focusImage} 
-                   style={{ borderRadius: 20, width: 200, height: 140, objectFit: 'cover', boxShadow: '0 20px 30px rgba(0,0,0,0.2)', display: 'block' }} 
-                   alt="Monthly Focus" 
+                 <img
+                   src={focusImage}
+                   style={{ borderRadius: 20, width: 200, height: 140, objectFit: 'cover', boxShadow: '0 20px 30px rgba(0,0,0,0.2)', display: 'block' }}
+                   alt="Monthly Focus"
                    onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=80"; }}
                  />
                  {isHoveringPic && (
                    <div style={{
-                     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, 
-                     color: 'rgba(255,255,255,0.8)', borderRadius: 20, 
+                     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                     color: 'rgba(255,255,255,0.8)', borderRadius: 20,
                      display: 'flex', alignItems: 'center', justifyContent: 'center',
                      transition: 'all 0.2s', background: 'rgba(0,0,0,0.3)'
                    }}>
@@ -445,7 +445,7 @@ export default function GoalUniverse() {
                </label>
             </div>
          </div>
-      </div>
+      </div> */}
 
     </div>
   );
