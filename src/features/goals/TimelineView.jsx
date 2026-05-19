@@ -85,10 +85,10 @@ export default function TimelineView({ intent, systems }) {
     <div>
       {/* Header */}
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontSize: 32, fontWeight: 800, color: '#1e293b', letterSpacing: '-0.02em', margin: '0 0 6px' }}>
-          Your <span style={{ color: '#3d5a0f', fontStyle: 'italic', fontFamily: 'Georgia, serif' }}>Timeline</span>
+        <h1 style={{ fontSize: 32, fontWeight: 800, color: 'var(--text-heading)', letterSpacing: '-0.02em', margin: '0 0 6px' }}>
+          Your <span style={{ color: 'var(--accent)', fontStyle: 'italic', fontFamily: 'Georgia, serif' }}>Timeline</span>
         </h1>
-        <p style={{ fontSize: 15, color: '#64748b', fontWeight: 500, margin: 0 }}>
+        <p style={{ fontSize: 15, color: 'var(--text-secondary)', fontWeight: 500, margin: 0 }}>
           {intent.title} • Day {totalDays} of your journey
         </p>
       </div>
@@ -96,9 +96,9 @@ export default function TimelineView({ intent, systems }) {
       {/* Overview Stats */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 28 }}>
         {[
-          { label: 'Days Active', value: totalDays, icon: Calendar, color: '#3d5a0f' },
-          { label: 'Tasks Done', value: totalCompleted, icon: Check, color: '#4aa02c' },
-          { label: 'Success Rate', value: `${overallRate}%`, icon: TrendingUp, color: '#6b9e1f' },
+          { label: 'Days Active', value: totalDays, icon: Calendar, color: 'var(--accent)' },
+          { label: 'Tasks Done', value: totalCompleted, icon: Check, color: 'var(--accent-light)' },
+          { label: 'Success Rate', value: `${overallRate}%`, icon: TrendingUp, color: 'var(--accent-muted)' },
           { label: 'Best Streak', value: Math.max(...systems.map(s => s.metrics?.longestStreak || 0), 0), icon: Flame, color: '#e65100' }
         ].map((stat, i) => {
           const Icon = stat.icon;
@@ -110,18 +110,18 @@ export default function TimelineView({ intent, systems }) {
               transition={{ delay: i * 0.08 }}
               style={{
                 padding: '20px 16px', borderRadius: 20, textAlign: 'center',
-                background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255,255,255,0.5)', boxShadow: '0 2px 12px rgba(0,0,0,0.04)'
+                background: 'var(--bg-card)', backdropFilter: 'blur(20px)',
+                border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-sm)'
               }}
             >
               <div style={{
-                width: 36, height: 36, borderRadius: 10, background: `${stat.color}12`,
+                width: 36, height: 36, borderRadius: 10, background: 'var(--accent-bg)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px'
               }}>
                 <Icon size={18} color={stat.color} />
               </div>
-              <div style={{ fontSize: 26, fontWeight: 900, color: '#1e293b', letterSpacing: '-0.02em' }}>{stat.value}</div>
-              <div style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', marginTop: 2 }}>{stat.label}</div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{stat.value}</div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', marginTop: 2 }}>{stat.label}</div>
             </motion.div>
           );
         })}
@@ -132,18 +132,18 @@ export default function TimelineView({ intent, systems }) {
         {/* Vertical line */}
         <div style={{
           position: 'absolute', left: 11, top: 0, bottom: 0, width: 2,
-          background: 'linear-gradient(to bottom, #4aa02c, rgba(200,210,190,0.3))',
+          background: 'linear-gradient(to bottom, var(--accent-light), var(--border-glass))',
           borderRadius: 1
         }} />
 
         {weeklyCheckpoints.length === 0 ? (
           <div style={{
             padding: '40px 24px', borderRadius: 20, textAlign: 'center',
-            background: 'rgba(255,255,255,0.5)', border: '1px solid rgba(255,255,255,0.5)', marginLeft: 12
+            background: 'var(--bg-card)', border: '1px solid var(--border-card)', marginLeft: 12
           }}>
-            <Calendar size={32} color="#94a3b8" style={{ marginBottom: 12 }} />
-            <h3 style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', margin: '0 0 8px' }}>No history yet</h3>
-            <p style={{ fontSize: 14, color: '#64748b', fontWeight: 500 }}>
+            <Calendar size={32} color="var(--text-muted)" style={{ marginBottom: 12 }} />
+            <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-heading)', margin: '0 0 8px' }}>No history yet</h3>
+            <p style={{ fontSize: 14, color: 'var(--text-secondary)', fontWeight: 500 }}>
               Complete some daily tasks and your timeline will start building here.
             </p>
           </div>
@@ -169,66 +169,66 @@ export default function TimelineView({ intent, systems }) {
                     position: 'absolute', left: -21, top: 6,
                     width: isCurrentWeek ? 20 : 14, height: isCurrentWeek ? 20 : 14,
                     borderRadius: '50%',
-                    background: isCurrentWeek ? '#4aa02c' : rate >= 70 ? '#6b9e1f' : rate >= 40 ? '#e6a817' : '#e07460',
-                    border: isCurrentWeek ? '3px solid rgba(74,160,44,0.3)' : '2px solid rgba(255,255,255,0.8)',
-                    boxShadow: isCurrentWeek ? '0 0 12px rgba(74,160,44,0.4)' : '0 1px 4px rgba(0,0,0,0.1)',
+                    background: isCurrentWeek ? 'var(--accent-light)' : rate >= 70 ? 'var(--accent-muted)' : rate >= 40 ? '#e6a817' : '#e07460',
+                    border: isCurrentWeek ? '3px solid var(--accent-bg)' : '2px solid var(--border-glass)',
+                    boxShadow: 'var(--shadow-sm)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     marginLeft: isCurrentWeek ? -3 : 0, marginTop: isCurrentWeek ? -3 : 0
                   }}>
-                    {isCurrentWeek && <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff' }} />}
+                    {isCurrentWeek && <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--bg-card-solid)' }} />}
                   </div>
 
                   {/* Card */}
                   <div style={{
                     padding: '16px 20px', borderRadius: 18,
-                    background: isCurrentWeek ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.5)',
+                    background: isCurrentWeek ? 'var(--bg-card-solid)' : 'var(--bg-card)',
                     backdropFilter: 'blur(20px)',
-                    border: isCurrentWeek ? '1px solid rgba(74,160,44,0.2)' : '1px solid rgba(255,255,255,0.4)',
-                    boxShadow: isCurrentWeek ? '0 4px 16px rgba(0,0,0,0.06)' : '0 1px 6px rgba(0,0,0,0.03)'
+                    border: isCurrentWeek ? '1px solid var(--accent-bg)' : '1px solid var(--border-card)',
+                    boxShadow: 'var(--shadow-sm)'
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span style={{ fontSize: 14, fontWeight: 700, color: '#1e293b' }}>
+                          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
                             {isCurrentWeek ? 'This Week' : dateLabel}
                           </span>
                           {isCurrentWeek && (
                             <span style={{
                               fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 6,
-                              background: '#4aa02c20', color: '#4aa02c', textTransform: 'uppercase'
+                              background: 'var(--accent-bg)', color: 'var(--accent)', textTransform: 'uppercase'
                             }}>
                               Current
                             </span>
                           )}
                         </div>
                         {!isCurrentWeek && (
-                          <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 500 }}>
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>
                             {dateLabel}
                           </span>
                         )}
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <span style={{ fontSize: 22, fontWeight: 900, color: rate >= 70 ? '#4aa02c' : rate >= 40 ? '#e6a817' : '#e07460' }}>
+                        <span style={{ fontSize: 22, fontWeight: 900, color: rate >= 70 ? 'var(--accent-light)' : rate >= 40 ? '#e6a817' : '#e07460' }}>
                           {rate}%
                         </span>
-                        <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600 }}>completion</div>
+                        <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 600 }}>completion</div>
                       </div>
                     </div>
 
                     {/* Mini progress bar */}
-                    <div style={{ height: 6, background: 'rgba(200,210,190,0.25)', borderRadius: 3, marginBottom: 10 }}>
+                    <div style={{ height: 6, background: 'var(--border-glass)', borderRadius: 3, marginBottom: 10 }}>
                       <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: `${rate}%` }}
                         transition={{ duration: 0.8, delay: idx * 0.1 }}
                         style={{
                           height: '100%', borderRadius: 3,
-                          background: rate >= 70 ? '#4aa02c' : rate >= 40 ? '#e6a817' : '#e07460'
+                          background: rate >= 70 ? 'var(--accent-light)' : rate >= 40 ? '#e6a817' : '#e07460'
                         }}
                       />
                     </div>
 
-                    <div style={{ display: 'flex', gap: 16, fontSize: 12, fontWeight: 600, color: '#64748b' }}>
+                    <div style={{ display: 'flex', gap: 16, fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
                       <span>{week.completed} done</span>
                       <span>{week.skipped} skipped</span>
                       <span>{week.total} total</span>
@@ -244,10 +244,10 @@ export default function TimelineView({ intent, systems }) {
                           <div key={sysId} style={{
                             display: 'flex', alignItems: 'center', gap: 5,
                             padding: '4px 10px', borderRadius: 8,
-                            background: `${sys.color}10`, fontSize: 11, fontWeight: 600
+                            background: `${sys.color}20`, fontSize: 11, fontWeight: 600
                           }}>
                             <div style={{ width: 6, height: 6, borderRadius: '50%', background: sys.color }} />
-                            <span style={{ color: '#64748b' }}>{sys.name}</span>
+                            <span style={{ color: 'var(--text-secondary)' }}>{sys.name}</span>
                             <span style={{ color: sys.color, fontWeight: 800 }}>{sysRate}%</span>
                           </div>
                         );
@@ -265,14 +265,14 @@ export default function TimelineView({ intent, systems }) {
       {intent.targetDate && (
         <div style={{
           marginTop: 28, padding: '18px 24px', borderRadius: 20,
-          background: 'linear-gradient(135deg, rgba(197,223,139,0.3), rgba(164,204,73,0.2))',
-          border: '1px solid rgba(197,223,139,0.4)',
+          background: 'var(--accent-bg)',
+          border: '1px solid var(--accent-bg-subtle)',
           display: 'flex', alignItems: 'center', gap: 14
         }}>
-          <Award size={22} color="#3d5a0f" />
+          <Award size={22} color="var(--accent)" />
           <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: '#3d5a0f' }}>Target Date</div>
-            <div style={{ fontSize: 13, color: '#5c8a1a', fontWeight: 500 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)' }}>Target Date</div>
+            <div style={{ fontSize: 13, color: 'var(--accent-muted)', fontWeight: 500 }}>
               {new Date(intent.targetDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
               {' — '}
               {Math.max(0, Math.ceil((new Date(intent.targetDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))} days remaining

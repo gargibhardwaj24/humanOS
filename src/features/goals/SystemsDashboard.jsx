@@ -104,10 +104,10 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
     <div>
       {/* Header */}
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontSize: 32, fontWeight: 800, color: '#1e293b', letterSpacing: '-0.02em', margin: '0 0 6px' }}>
-          Action <span style={{ color: '#3d5a0f', fontStyle: 'italic', fontFamily: 'Georgia, serif' }}>Systems</span>
+        <h1 style={{ fontSize: 32, fontWeight: 800, color: 'var(--text-heading)', letterSpacing: '-0.02em', margin: '0 0 6px' }}>
+          Action <span style={{ color: 'var(--accent)', fontStyle: 'italic', fontFamily: 'Georgia, serif' }}>Systems</span>
         </h1>
-        <p style={{ fontSize: 15, color: '#64748b', fontWeight: 500, margin: 0 }}>
+        <p style={{ fontSize: 15, color: 'var(--text-secondary)', fontWeight: 500, margin: 0 }}>
           {intent.title} • {systems.filter(s => s.isActive).length} active systems
         </p>
       </div>
@@ -115,12 +115,12 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
       {/* Weight Distribution Bar */}
       <div style={{
         padding: 20, borderRadius: 20,
-        background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)',
-        border: '1px solid rgba(255,255,255,0.5)', marginBottom: 20,
-        boxShadow: '0 2px 12px rgba(0,0,0,0.04)'
+        background: 'var(--bg-card)', backdropFilter: 'blur(20px)',
+        border: '1px solid var(--border-card)', marginBottom: 20,
+        boxShadow: 'var(--shadow-sm)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-          <h4 style={{ fontSize: 13, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>
+          <h4 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>
             Weight Distribution
           </h4>
           <motion.button
@@ -131,10 +131,10 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
               padding: '8px 16px', borderRadius: 10,
-              background: rebalancing ? '#e8f5e9' : 'rgba(255,255,255,0.6)',
-              border: '1px solid rgba(200,210,190,0.4)',
+              background: rebalancing ? 'var(--accent-bg)' : 'var(--bg-glass)',
+              border: '1px solid var(--border-glass)',
               cursor: 'pointer', fontSize: 12, fontWeight: 700,
-              color: rebalancing ? '#4aa02c' : '#3d5a0f', transition: 'all 0.3s'
+              color: rebalancing ? 'var(--accent-light)' : 'var(--accent)', transition: 'all 0.3s'
             }}
           >
             <RotateCcw size={13} style={{ animation: rebalancing ? 'spin 1s linear infinite' : 'none' }} />
@@ -164,8 +164,8 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
           {systems.filter(s => s.isActive).map(system => (
             <div key={system._id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <div style={{ width: 8, height: 8, borderRadius: '50%', background: system.color }} />
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#64748b' }}>{system.name}</span>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>{system.weight}%</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{system.name}</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}>{system.weight}%</span>
             </div>
           ))}
         </div>
@@ -189,10 +189,10 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
               transition={{ delay: idx * 0.05 }}
               style={{
                 borderRadius: 22,
-                background: system.isActive ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.35)',
+                background: system.isActive ? 'var(--bg-card-solid)' : 'var(--bg-card)',
                 backdropFilter: 'blur(20px)',
-                border: `1px solid ${system.isActive ? system.color + '25' : 'rgba(200,210,190,0.3)'}`,
-                boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
+                border: `1px solid ${system.isActive ? system.color + '40' : 'var(--border-card)'}`,
+                boxShadow: 'var(--shadow-sm)',
                 overflow: 'hidden', opacity: system.isActive ? 1 : 0.6,
                 transition: 'opacity 0.3s'
               }}
@@ -205,7 +205,7 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
                 onClick={() => setExpandedId(isExpanded ? null : system._id)}
               >
                 <div style={{
-                  width: 42, height: 42, borderRadius: 12, background: `${system.color}15`,
+                  width: 42, height: 42, borderRadius: 12, background: `${system.color}25`,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
                 }}>
                   <Target size={20} color={system.color} />
@@ -213,7 +213,7 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
 
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 16, fontWeight: 700, color: '#1e293b' }}>{system.name}</span>
+                    <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>{system.name}</span>
                     <span style={{
                       fontSize: 9, fontWeight: 800, padding: '3px 8px', borderRadius: 6,
                       background: healthColor + '20', color: healthColor, textTransform: 'uppercase', letterSpacing: '0.05em'
@@ -222,10 +222,10 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
                     </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 4 }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4 }}>
                       <TrendingUp size={12} /> {system.weight}% weight
                     </span>
-                    <span style={{ fontSize: 12, fontWeight: 500, color: '#94a3b8' }}>
+                    <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)' }}>
                       {system.metrics?.totalCompleted || 0} done
                     </span>
                     {(system.metrics?.currentStreak || 0) > 0 && (
@@ -241,10 +241,10 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
                   style={{
                     display: 'flex', alignItems: 'center', gap: 4,
                     padding: '6px 14px', borderRadius: 10,
-                    background: system.isActive ? '#4aa02c15' : '#e0746015',
+                    background: system.isActive ? 'var(--accent-bg)' : 'rgba(224,116,96,0.15)',
                     border: 'none', cursor: 'pointer',
                     fontSize: 11, fontWeight: 700,
-                    color: system.isActive ? '#4aa02c' : '#e07460',
+                    color: system.isActive ? 'var(--accent)' : '#e07460',
                     transition: 'all 0.3s'
                   }}
                 >
@@ -252,7 +252,7 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
                 </button>
 
                 <div style={{ transition: 'transform 0.3s', transform: isExpanded ? 'rotate(180deg)' : 'rotate(0)' }}>
-                  <ChevronDown size={18} color="#94a3b8" />
+                  <ChevronDown size={18} color="var(--text-muted)" />
                 </div>
               </div>
 
@@ -266,11 +266,11 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
                     transition={{ duration: 0.3 }}
                     style={{ overflow: 'hidden' }}
                   >
-                    <div style={{ padding: '0 20px 20px', borderTop: '1px solid rgba(200,210,190,0.2)' }}>
+                    <div style={{ padding: '0 20px 20px', borderTop: '1px solid var(--border-glass)' }}>
                       {/* Weight Slider */}
                       <div style={{ padding: '16px 0' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                          <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>Priority Weight</span>
+                          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Priority Weight</span>
                           <span style={{ fontSize: 18, fontWeight: 800, color: system.color }}>{system.weight}%</span>
                         </div>
                         <input
@@ -292,11 +292,11 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
                           return (
                             <div key={m.label} style={{
                               padding: '12px 10px', borderRadius: 14, textAlign: 'center',
-                              background: 'rgba(255,255,255,0.5)', border: '1px solid rgba(200,210,190,0.2)'
+                              background: 'var(--bg-card)', border: '1px solid var(--border-glass)'
                             }}>
-                              <MIcon size={14} color="#94a3b8" style={{ marginBottom: 4 }} />
-                              <div style={{ fontSize: 18, fontWeight: 800, color: '#1e293b' }}>{m.value}</div>
-                              <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8' }}>{m.label}</div>
+                              <MIcon size={14} color="var(--text-muted)" style={{ marginBottom: 4 }} />
+                              <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-primary)' }}>{m.value}</div>
+                              <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)' }}>{m.label}</div>
                             </div>
                           );
                         })}
@@ -305,29 +305,29 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
                       {/* Task Templates */}
                       {system.taskTemplates && system.taskTemplates.length > 0 && (
                         <div>
-                          <h5 style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+                          <h5 style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
                             Task Pool ({system.taskTemplates.length})
                           </h5>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                             {system.taskTemplates.slice(0, 5).map((t, i) => (
                               <div key={i} style={{
                                 padding: '8px 12px', borderRadius: 10,
-                                background: 'rgba(255,255,255,0.4)', fontSize: 13, fontWeight: 500, color: '#64748b',
+                                background: 'var(--bg-glass)', fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)',
                                 display: 'flex', alignItems: 'center', gap: 8
                               }}>
                                 <span style={{
                                   fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 4,
-                                  background: t.effort === 'deep' ? '#fce4ec' : t.effort === 'medium' ? '#fff3e0' : '#e8f5e9',
-                                  color: t.effort === 'deep' ? '#c62828' : t.effort === 'medium' ? '#e65100' : '#2e7d32'
+                                  background: t.effort === 'deep' ? 'rgba(198,40,40,0.15)' : t.effort === 'medium' ? 'rgba(230,81,0,0.15)' : 'rgba(46,125,50,0.15)',
+                                  color: t.effort === 'deep' ? '#ef5350' : t.effort === 'medium' ? '#ff9800' : '#66bb6a'
                                 }}>
                                   {t.effort}
                                 </span>
                                 <span style={{ flex: 1 }}>{t.title}</span>
-                                <span style={{ fontSize: 11, color: '#94a3b8' }}>{t.estimatedMinutes}m</span>
+                                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{t.estimatedMinutes}m</span>
                               </div>
                             ))}
                             {system.taskTemplates.length > 5 && (
-                              <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 500, paddingLeft: 12 }}>
+                              <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500, paddingLeft: 12 }}>
                                 +{system.taskTemplates.length - 5} more
                               </span>
                             )}
@@ -347,8 +347,8 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
       {adding ? (
         <div style={{
           marginTop: 12, padding: '14px 18px', borderRadius: 18,
-          background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(20px)',
-          border: '1px dashed rgba(200,210,190,0.6)',
+          background: 'var(--bg-card)', backdropFilter: 'blur(20px)',
+          border: '1px dashed var(--border-card)',
           display: 'flex', alignItems: 'center', gap: 10
         }}>
           <input
@@ -358,23 +358,23 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
             autoFocus
             style={{
               flex: 1, padding: '8px 14px', borderRadius: 10,
-              border: '1px solid rgba(200,210,190,0.4)', outline: 'none',
-              fontSize: 14, fontWeight: 600, color: '#1e293b', background: 'rgba(255,255,255,0.6)'
+              border: '1px solid var(--border-glass)', outline: 'none',
+              fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', background: 'var(--bg-glass)'
             }}
             onKeyDown={e => e.key === 'Enter' && handleAddSystem()}
           />
           <button onClick={handleAddSystem} style={{
-            width: 36, height: 36, borderRadius: 10, background: '#4aa02c', border: 'none',
+            width: 36, height: 36, borderRadius: 10, background: 'var(--accent)', border: 'none',
             display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
           }}>
-            <Check size={16} color="#fff" />
+            <Check size={16} color="var(--bg-page)" />
           </button>
           <button onClick={() => { setAdding(false); setNewName(''); }} style={{
-            width: 36, height: 36, borderRadius: 10, background: 'rgba(255,255,255,0.6)',
-            border: '1px solid rgba(200,210,190,0.4)', display: 'flex', alignItems: 'center',
+            width: 36, height: 36, borderRadius: 10, background: 'var(--bg-glass)',
+            border: '1px solid var(--border-glass)', display: 'flex', alignItems: 'center',
             justifyContent: 'center', cursor: 'pointer'
           }}>
-            <X size={16} color="#94a3b8" />
+            <X size={16} color="var(--text-muted)" />
           </button>
         </div>
       ) : (
@@ -384,9 +384,9 @@ export default function SystemsDashboard({ intent, systems, onSystemsUpdated }) 
           onClick={() => setAdding(true)}
           style={{
             width: '100%', marginTop: 12, padding: '14px', borderRadius: 18,
-            background: 'rgba(255,255,255,0.3)', border: '1px dashed rgba(200,210,190,0.5)',
+            background: 'var(--bg-glass)', border: '1px dashed var(--border-card)',
             cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            gap: 8, fontSize: 14, fontWeight: 600, color: '#6b9e1f', transition: 'all 0.3s'
+            gap: 8, fontSize: 14, fontWeight: 600, color: 'var(--accent-light)', transition: 'all 0.3s'
           }}
         >
           <Plus size={16} /> Add System

@@ -353,8 +353,12 @@ export default function Focus() {
     }
   };
 
-  const hoursDisplay = Math.floor(timeLeft / 3600);
-  const minutesDisplay = Math.floor((timeLeft % 3600) / 60);
+  // Round up to nearest minute so the last minute never reads "00".
+  // It ticks down through 1 while the seconds remain, then the timer
+  // hits 0 and the completion modal opens.
+  const totalMinutesDisplayed = Math.ceil(timeLeft / 60);
+  const hoursDisplay = Math.floor(totalMinutesDisplayed / 60);
+  const minutesDisplay = totalMinutesDisplayed % 60;
 
   return (
     <div className="min-h-screen font-sans pb-20 relative overflow-hidden transition-colors duration-500 selection:bg-[color:var(--text-name)] selection:text-[color:var(--bg-page-focus)]" style={{ background: 'var(--bg-page-focus)' }}>
