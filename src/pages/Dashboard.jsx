@@ -53,9 +53,14 @@ export default function Dashboard() {
       .catch(() => {});
 
     apiFetch(`${API_BASE}/vision`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`Vision fetch failed: ${r.status}`);
+        return r.json();
+      })
       .then((d) => setVisionPins(Array.isArray(d) ? d : []))
-      .catch(() => {});
+      .catch((err) => {
+        console.error('Failed to fetch vision pins:', err);
+      });
   }, []);
 
   const todayStr = new Date().toDateString();
@@ -638,22 +643,22 @@ function VisionCarousel({ pins, onNavigate }) {
           {/* Column 1: Large image (takes up 50% width) */}
           <div className="w-1/2 h-full rounded-[16px] overflow-hidden relative shadow-sm border border-white/60 transition-transform duration-500" style={{ transform: isHovered ? 'scale(1.02)' : 'scale(1)' }}>
             {previewPins[0] && (
-              <img src={resolveUrl(previewPins[0].imageUrl)} alt="Vision 1" className="w-full h-full object-cover" />
+              <img src={resolveUrl(previewPins[0].imageUrl)} alt="Vision 1" referrerPolicy="no-referrer" loading="lazy" className="w-full h-full object-cover" />
             )}
           </div>
-          
+
           {/* Column 2: Two stacked images (takes up 25% width) */}
           <div className="w-1/4 h-full flex flex-col gap-3">
             <div className="h-[45%] rounded-[16px] overflow-hidden relative shadow-sm border border-white/60 transition-transform duration-500 delay-75" style={{ transform: isHovered ? 'scale(1.03)' : 'scale(1)' }}>
               {previewPins[1] ? (
-                 <img src={resolveUrl(previewPins[1].imageUrl)} alt="Vision 2" className="w-full h-full object-cover" />
+                 <img src={resolveUrl(previewPins[1].imageUrl)} alt="Vision 2" referrerPolicy="no-referrer" loading="lazy" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full bg-white/30 backdrop-blur-sm" />
               )}
             </div>
             <div className="h-[55%] rounded-[16px] overflow-hidden relative shadow-sm border border-white/60 transition-transform duration-500 delay-100" style={{ transform: isHovered ? 'scale(1.03)' : 'scale(1)' }}>
                {previewPins[2] ? (
-                 <img src={resolveUrl(previewPins[2].imageUrl)} alt="Vision 3" className="w-full h-full object-cover" />
+                 <img src={resolveUrl(previewPins[2].imageUrl)} alt="Vision 3" referrerPolicy="no-referrer" loading="lazy" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full bg-white/30 backdrop-blur-sm" />
               )}
@@ -664,14 +669,14 @@ function VisionCarousel({ pins, onNavigate }) {
           <div className="w-1/4 h-full flex flex-col gap-3">
             <div className="h-[60%] rounded-[16px] overflow-hidden relative shadow-sm border border-white/60 transition-transform duration-500 delay-150" style={{ transform: isHovered ? 'scale(1.04)' : 'scale(1)' }}>
               {previewPins[3] ? (
-                 <img src={resolveUrl(previewPins[3].imageUrl)} alt="Vision 4" className="w-full h-full object-cover" />
+                 <img src={resolveUrl(previewPins[3].imageUrl)} alt="Vision 4" referrerPolicy="no-referrer" loading="lazy" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full bg-white/30 backdrop-blur-sm" />
               )}
             </div>
             <div className="h-[40%] rounded-[16px] overflow-hidden relative shadow-sm border border-white/60 transition-transform duration-500 delay-200" style={{ transform: isHovered ? 'scale(1.04)' : 'scale(1)' }}>
                {previewPins[4] ? (
-                 <img src={resolveUrl(previewPins[4].imageUrl)} alt="Vision 5" className="w-full h-full object-cover" />
+                 <img src={resolveUrl(previewPins[4].imageUrl)} alt="Vision 5" referrerPolicy="no-referrer" loading="lazy" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full bg-white/30 backdrop-blur-sm" />
               )}

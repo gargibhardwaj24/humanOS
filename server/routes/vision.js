@@ -34,9 +34,16 @@ const upload = multer({
 // GET all pins for user
 router.get("/", auth, async (req, res) => {
   try {
+    if (!req.userId) {
+      console.error("[Vision GET] req.userId is missing!");
+      return res.status(401).json({ error: "User ID not found" });
+    }
+
     const pins = await VisionPin.find({ userId: req.userId }).sort({ createdAt: -1 });
+    console.log(`[Vision GET] Fetched ${pins.length} pins for user ${req.userId}`);
     res.json(pins);
   } catch (err) {
+    console.error("[Vision GET] Error:", err.message);
     res.status(500).json({ error: err.message });
   }
 });
@@ -104,8 +111,15 @@ function validateImageBuffer(buffer) {
 // POST create pin from URL — downloads image server-side to avoid CORS
 router.post("/url", auth, async (req, res) => {
   try {
+    if (!req.userId) {
+      console.error("[Vision URL] req.userId is missing!");
+      return res.status(401).json({ error: "User ID not found" });
+    }
+
     const { imageUrl, caption } = req.body;
     if (!imageUrl) return res.status(400).json({ error: "Image URL is required" });
+
+    console.log(`[Vision URL] Downloading from: ${imageUrl}, UserId: ${req.userId}`);
 
     // SSRF protection — block private/internal URLs
     if (isPrivateUrl(imageUrl)) {
@@ -129,7 +143,7 @@ router.post("/url", auth, async (req, res) => {
     // Step 2: If the response is HTML, extract the og:image URL
     if (contentType.includes('text/html')) {
       const html = await response.text();
-      
+
       // Extract og:image from meta tags
       const ogMatch = html.match(/<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i)
                    || html.match(/<meta[^>]*content=["']([^"']+)["'][^>]*property=["']og:image["']/i)
@@ -141,12 +155,12 @@ router.post("/url", auth, async (req, res) => {
       }
 
       finalUrl = ogMatch[1];
-      
+
       // SSRF check on the extracted URL too
       if (isPrivateUrl(finalUrl)) {
         return res.status(400).json({ error: "Invalid image URL found in page." });
       }
-      
+
       // Download the actual image
       response = await fetch(finalUrl, {
         headers: { 'User-Agent': 'Mozilla/5.0' },
@@ -173,7 +187,7 @@ router.post("/url", auth, async (req, res) => {
     const filePath = path.join(uploadsDir, filename);
 
     const buffer = Buffer.from(await response.arrayBuffer());
-    
+
     // Validate the buffer is actually a safe image
     const validation = validateImageBuffer(buffer);
     if (!validation.valid) {
@@ -184,15 +198,19 @@ router.post("/url", auth, async (req, res) => {
 
     const localUrl = `/uploads/vision/${filename}`;
     const count = await VisionPin.countDocuments({ userId: req.userId });
+    console.log(`[Vision URL] Creating pin with imageUrl: ${localUrl}, count: ${count}`);
+
     const pin = await VisionPin.create({
       userId: req.userId,
       imageUrl: localUrl,
       caption: caption || "",
       order: count
     });
+
+    console.log(`[Vision URL] Pin created successfully: ${pin._id}`);
     res.status(201).json(pin);
   } catch (err) {
-    console.error("Vision URL download error:", err.message);
+    console.error("[Vision URL] Error:", err.message, err.stack);
     res.status(500).json({ error: err.message });
   }
 });
@@ -201,6 +219,14 @@ router.post("/url", auth, async (req, res) => {
 router.post("/upload", auth, upload.single("image"), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: "No file uploaded" });
+
+    if (!req.userId) {
+      console.error("[Vision Upload] req.userId is missing!");
+      if (req.file && req.file.path) fs.unlinkSync(req.file.path);
+      return res.status(401).json({ error: "User ID not found" });
+    }
+
+    console.log(`[Vision Upload] File: ${req.file.filename}, UserId: ${req.userId}, Size: ${req.file.size}`);
 
     // Validate the uploaded file's magic bytes
     const fileBuffer = fs.readFileSync(req.file.path);
@@ -213,14 +239,23 @@ router.post("/upload", auth, upload.single("image"), async (req, res) => {
 
     const imageUrl = `/uploads/vision/${req.file.filename}`;
     const count = await VisionPin.countDocuments({ userId: req.userId });
+    console.log(`[Vision Upload] Creating pin with imageUrl: ${imageUrl}, count: ${count}`);
+
     const pin = await VisionPin.create({
       userId: req.userId,
       imageUrl,
       caption: req.body.caption || "",
       order: count
     });
+
+    console.log(`[Vision Upload] Pin created successfully: ${pin._id}`);
     res.status(201).json(pin);
   } catch (err) {
+    console.error("[Vision Upload] Error:", err.message, err.stack);
+    if (req.file && req.file.path && fs.existsSync(req.file.path)) {
+      console.log(`[Vision Upload] Cleaning up file: ${req.file.path}`);
+      fs.unlinkSync(req.file.path);
+    }
     res.status(500).json({ error: err.message });
   }
 });
