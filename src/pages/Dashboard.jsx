@@ -23,7 +23,7 @@ export default function Dashboard() {
   const userName = user.name;
   const [moodEntries, setMoodEntries] = useState([]);
   const [focusSessions, setFocusSessions] = useState([]);
-  const [goals, setGoals] = useState([]);
+  const [weeklyTasks, setWeeklyTasks] = useState([]);
   const [visionPins, setVisionPins] = useState([]);
   const [dailyMoodGoal, setDailyMoodGoal] = useState(() => {
     return parseInt(localStorage.getItem("dailyMoodGoal")) || 4;
@@ -47,9 +47,9 @@ export default function Dashboard() {
       .then((d) => setFocusSessions(Array.isArray(d) ? d : []))
       .catch(() => {});
 
-    apiFetch(`${API_BASE}/goals?category=yearly&parentId=null`)
+    apiFetch(`${API_BASE}/tasks/history?days=7`)
       .then((r) => r.json())
-      .then((d) => setGoals(Array.isArray(d) ? d : []))
+      .then((d) => setWeeklyTasks(Array.isArray(d) ? d : []))
       .catch(() => {});
 
     apiFetch(`${API_BASE}/vision`)
@@ -77,11 +77,11 @@ export default function Dashboard() {
     [focusSessions, todayStr]
   );
 
-  const completedGoals = useMemo(
-    () => goals.filter((g) => g.completed).length,
-    [goals]
+  const completedWeeklyTasks = useMemo(
+    () => weeklyTasks.filter((t) => t.status === "completed").length,
+    [weeklyTasks]
   );
-  const successRate = goals.length > 0 ? Math.round((completedGoals / goals.length) * 100) : 0;
+  const successRate = weeklyTasks.length > 0 ? Math.round((completedWeeklyTasks / weeklyTasks.length) * 100) : 0;
 
   const todayMoodEntries = useMemo(
     () => moodEntries.filter((e) => new Date(e.entryDate).toDateString() === todayStr),
@@ -185,7 +185,7 @@ export default function Dashboard() {
           <StatCard
             label="Success Rate"
             value={`${successRate}%`}
-            sub={goals.length === 0 ? "No goals met yet" : `${completedGoals} of ${goals.length} goals`}
+            sub={weeklyTasks.length === 0 ? "No tasks this week" : `${completedWeeklyTasks} of ${weeklyTasks.length} tasks`}
             icon={null}
             type="donut"
             donutPercent={successRate}
