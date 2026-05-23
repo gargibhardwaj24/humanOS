@@ -4,7 +4,7 @@ import { Check, SkipForward, Clock, Flame, Zap, Leaf, ChevronDown, MessageSquare
 import { apiFetch } from '../../utils/api';
 import { getToken } from '../../utils/authToken';
 import { getEffortEmoji, getCategoryLabel, calculateMomentum } from '../../utils/adaptiveEngine';
-import MathLoader from '../../components/MathLoader';
+// import MathLoader from '../../components/MathLoader';
 import SkeletonLoader from '../../components/SkeletonLoader';
 import { useToast } from '../../context/ToastContext';
 
