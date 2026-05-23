@@ -595,7 +595,7 @@ function VisionCarousel({ pins, onNavigate }) {
 
   const resolveUrl = (url) => {
     if (!url) return '';
-    if (url.startsWith('http')) return url;
+    if (url.startsWith('http') || url.startsWith('data:')) return url;
     return `${SERVER_URL}${url}`;
   };
 
