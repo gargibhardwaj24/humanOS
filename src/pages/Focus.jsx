@@ -65,9 +65,25 @@ export default function Focus() {
   
   const [activeTaskId, setActiveTaskId] = useState(() => localStorage.getItem('focusTaskId') || null);
   const [isFocusMode, setIsFocusMode] = useState(() => localStorage.getItem('isFocusMode') === 'true');
-  const [timeLeft, setTimeLeft] = useState(0); 
+  const [timeLeft, setTimeLeft] = useState(() => {
+    const savedPaused = localStorage.getItem('focusIsPaused') === 'true';
+    if (savedPaused) {
+      return Number(localStorage.getItem('focusTimeLeft')) || 0;
+    }
+    return 0;
+  }); 
   const [focusDbId, setFocusDbId] = useState(() => localStorage.getItem('focusDbId') || null);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isPaused, setIsPaused] = useState(() => localStorage.getItem('focusIsPaused') === 'true');
+
+  const getActiveFocusTime = () => {
+    const startTime = Number(localStorage.getItem('focusStartTime'));
+    if (!startTime) return 0;
+    if (isPaused) {
+      const endTime = Number(localStorage.getItem('focusEndTime')) || 0;
+      return Math.max(0, (endTime - timeLeft * 1000) - startTime);
+    }
+    return Math.max(0, Date.now() - startTime);
+  };
   const [activeTaskName, setActiveTaskName] = useState(() => localStorage.getItem('focusTaskName') || '');
   const [activeTaskDuration, setActiveTaskDuration] = useState(() => Number(localStorage.getItem('focusTaskDuration')) || 0);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
@@ -93,6 +109,8 @@ export default function Focus() {
           } else {
             setTimeLeft(0);
             setIsPaused(true);
+            localStorage.setItem('focusIsPaused', 'true');
+            localStorage.setItem('focusTimeLeft', '0');
             setShowCompletionModal(true);
             clearInterval(interval);
           }
@@ -101,14 +119,13 @@ export default function Focus() {
 
       syncInterval = setInterval(async () => {
          if (focusDbId && activeTask) {
-             const startTime = Number(localStorage.getItem('focusStartTime'));
-             const actualMins = startTime ? Math.round((Date.now() - startTime) / 60000) : 0;
+             const actualMins = Math.round(getActiveFocusTime() / 60000);
              try {
-               await apiFetch(`${API_BASE}/focus/${focusDbId}`, {
-                 method: "PUT",
-                 headers: { "Content-Type": "application/json", "Authorization": `Bearer ${getToken()}` },
-                 body: JSON.stringify({ actualDuration: actualMins, status: 'in_progress' })
-               });
+                await apiFetch(`${API_BASE}/focus/${focusDbId}`, {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json", "Authorization": `Bearer ${getToken()}` },
+                  body: JSON.stringify({ actualDuration: actualMins, status: 'in_progress' })
+                });
              } catch (err) {}
          }
       }, 30000);
@@ -121,6 +138,10 @@ export default function Focus() {
   
   useEffect(() => {
     if (isFocusMode && activeTaskId) {
+      const savedPaused = localStorage.getItem('focusIsPaused') === 'true';
+      if (savedPaused) {
+        return;
+      }
       const endTime = Number(localStorage.getItem('focusEndTime'));
       if (endTime) {
         const remaining = Math.floor((endTime - Date.now()) / 1000);
@@ -129,6 +150,8 @@ export default function Focus() {
         } else {
           setTimeLeft(0);
           setIsPaused(true);
+          localStorage.setItem('focusIsPaused', 'true');
+          localStorage.setItem('focusTimeLeft', '0');
           setShowCompletionModal(true);
         }
       }
@@ -214,12 +237,16 @@ export default function Focus() {
     localStorage.removeItem('focusTaskName');
     localStorage.removeItem('focusTaskDuration');
     localStorage.removeItem('focusStartTime');
+    localStorage.removeItem('focusIsPaused');
+    localStorage.removeItem('focusTimeLeft');
   };
 
   const handleStartTask = async (taskId, duration) => {
     setActiveTaskId(taskId);
     setIsFocusMode(true);
     setIsPaused(false);
+    localStorage.setItem('focusIsPaused', 'false');
+    localStorage.setItem('focusTimeLeft', (duration * 60).toString());
     const taskObj = tasks.find(t => t.id === taskId);
     
     const endTime = Date.now() + duration * 60 * 1000;
@@ -265,7 +292,7 @@ export default function Focus() {
     const startTime = Number(localStorage.getItem('focusStartTime'));
     const currentDbId = focusDbId;
     const currentTaskId = activeTaskId;
-    const actualDuration = startTime ? Math.round((Date.now() - startTime) / 60000) : 
+    const actualDuration = startTime ? Math.round(getActiveFocusTime() / 60000) : 
       Math.max(0, (activeTask ? activeTask.duration : activeTaskDuration) - Math.floor(timeLeft / 60));
 
     if (currentTaskId) {
@@ -302,7 +329,7 @@ export default function Focus() {
     setShowCompletionModal(false);
     const currentDbId = focusDbId || localStorage.getItem('focusDbId');
     const startTime = Number(localStorage.getItem('focusStartTime'));
-    const actualDuration = startTime ? Math.round((Date.now() - startTime) / 60000) : 
+    const actualDuration = startTime ? Math.round(getActiveFocusTime() / 60000) : 
       Math.max(0, (activeTask ? activeTask.duration : activeTaskDuration) - Math.floor(timeLeft / 60));
 
     if (activeTaskId) {
@@ -341,15 +368,27 @@ export default function Focus() {
     localStorage.setItem('focusEndTime', newEndTime);
     setTimeLeft(extraMinutes * 60);
     setIsPaused(false);
+    localStorage.setItem('focusIsPaused', 'false');
   };
 
   const togglePause = () => {
     if (isPaused) {
       setIsPaused(false);
+      localStorage.setItem('focusIsPaused', 'false');
       const newEndTime = Date.now() + timeLeft * 1000;
-      localStorage.setItem('focusEndTime', newEndTime);
+      const oldEndTime = Number(localStorage.getItem('focusEndTime'));
+      if (oldEndTime) {
+        const pauseDuration = newEndTime - oldEndTime;
+        const oldStartTime = Number(localStorage.getItem('focusStartTime'));
+        if (oldStartTime) {
+          localStorage.setItem('focusStartTime', (oldStartTime + pauseDuration).toString());
+        }
+      }
+      localStorage.setItem('focusEndTime', newEndTime.toString());
     } else {
       setIsPaused(true);
+      localStorage.setItem('focusIsPaused', 'true');
+      localStorage.setItem('focusTimeLeft', timeLeft.toString());
     }
   };
 
