@@ -7,6 +7,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import DashboardNav from '../components/DashboardNav';
 import { useTheme } from '../context/ThemeContext';
 import { useUser } from '../context/UserContext';
+import MathLoader from '../components/MathLoader';
 import MoodScene from '../features/mood/MoodScene';
 import MoodSelector, { MOODS } from '../features/mood/MoodSelector';
 import JournalCard from '../features/mood/JournalCard';
@@ -25,6 +26,7 @@ export default function Mood() {
   const [viewDate, setViewDate] = useState(new Date());
   const [selectedMarbleInfo, setSelectedMarbleInfo] = useState(null);
   const [overflowMessage, setOverflowMessage] = useState(false);
+  const [loading, setLoading] = useState(true);
   const { user } = useUser();
   const userName = user.name;
 
@@ -34,6 +36,7 @@ export default function Mood() {
 
   useEffect(() => {
     const fetchEntries = async () => {
+      setLoading(true);
       try {
         const response = await apiFetch(`${API_BASE}/entries?month=${viewDate.getMonth()+1}&year=${viewDate.getFullYear()}`);
         if (response.ok) {
@@ -56,7 +59,7 @@ export default function Mood() {
             };
           });
           setMarbles(mappedMarbles);
-          
+
 
           const sortedData = [...data].sort((a,b) => new Date(b.entryDate) - new Date(a.entryDate));
           const mappedJournals = sortedData.filter(entry => entry.journal || entry.reason).map(entry => {
@@ -79,6 +82,8 @@ export default function Mood() {
         }
       } catch (err) {
         console.error("Failed to fetch marbles:", err);
+      } finally {
+        setLoading(false);
       }
     };
     fetchEntries();
@@ -240,6 +245,15 @@ export default function Mood() {
 
   return (
     <div className="min-h-screen font-sans pb-20 relative overflow-hidden transition-colors duration-500" style={{ background: 'var(--bg-page-mood)' }}>
+
+      {loading && (
+        <div style={{
+          position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: 'var(--bg-page-mood)', zIndex: 50
+        }}>
+          <MathLoader text="Loading your mood jar..." />
+        </div>
+      )}
 
       <DashboardNav />
 

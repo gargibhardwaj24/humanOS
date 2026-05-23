@@ -5,6 +5,7 @@ import { apiFetch } from '../../utils/api';
 import { getToken } from '../../utils/authToken';
 import { getEffortEmoji, getCategoryLabel, calculateMomentum } from '../../utils/adaptiveEngine';
 import MathLoader from '../../components/MathLoader';
+import SkeletonLoader from '../../components/SkeletonLoader';
 import { useToast } from '../../context/ToastContext';
 
 import { API_BASE } from '../../config';
@@ -185,8 +186,123 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 80 }}>
-        <MathLoader text="Preparing your mission..." />
+      <div>
+        {/* Hero Header */}
+        <div style={{ marginBottom: 32 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <Sun size={20} color="var(--accent)" />
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Loading...
+            </span>
+          </div>
+          <h1 style={{ fontSize: 36, fontWeight: 800, color: 'var(--text-heading)', letterSpacing: '-0.02em', margin: 0, lineHeight: 1.2 }}>
+            Today's <span style={{ color: 'var(--accent)', fontStyle: 'italic', fontFamily: 'Georgia, serif' }}>Mission</span>
+          </h1>
+          <motion.div
+            animate={{ opacity: [0.5, 1, 0.5] }}
+            transition={{ duration: 2, repeat: Infinity }}
+            style={{ height: 16, width: '250px', borderRadius: 4, background: 'var(--border-card)', marginTop: 8 }}
+          />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
+          {/* Left Column - Tasks */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {/* Energy Check-in Skeleton */}
+            <motion.div
+              animate={{ opacity: [0.5, 1, 0.5] }}
+              transition={{ duration: 2, repeat: Infinity }}
+              style={{
+                height: 58,
+                borderRadius: 18,
+                background: 'var(--bg-glass-strong)',
+                border: '1px solid var(--border-glass)',
+                display: 'flex',
+                alignItems: 'center',
+                padding: '0 20px',
+                gap: 12
+              }}
+            >
+              <div style={{ height: 14, width: '100px', borderRadius: 4, background: 'var(--border-card)', flexShrink: 0 }} />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ height: 32, width: 60, borderRadius: 12, background: 'var(--border-card)' }} />
+                <div style={{ height: 32, width: 60, borderRadius: 12, background: 'var(--border-card)' }} />
+                <div style={{ height: 32, width: 60, borderRadius: 12, background: 'var(--border-card)' }} />
+              </div>
+            </motion.div>
+            
+            <SkeletonLoader count={3} />
+          </div>
+
+          {/* Right Column - Sidebar */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {/* Progress Card Skeleton */}
+            <motion.div
+              animate={{ opacity: [0.5, 1, 0.5] }}
+              transition={{ duration: 2, repeat: Infinity }}
+              style={{
+                padding: 24, borderRadius: 24,
+                background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
+                border: '1px solid var(--border-glass)', boxShadow: 'var(--shadow-sm)',
+                textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16
+              }}
+            >
+              <div style={{ height: 13, width: '110px', borderRadius: 4, background: 'var(--border-card)' }} />
+              <div style={{ width: 140, height: 140, borderRadius: '50%', border: '10px solid var(--border-card)', boxSizing: 'border-box' }} />
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 20, width: '100%' }}>
+                {[1, 2, 3].map(i => (
+                  <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                    <div style={{ height: 18, width: 24, borderRadius: 4, background: 'var(--border-card)' }} />
+                    <div style={{ height: 10, width: 32, borderRadius: 3, background: 'var(--border-card)' }} />
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+
+            {/* Momentum Card Skeleton */}
+            <motion.div
+              animate={{ opacity: [0.5, 1, 0.5] }}
+              transition={{ duration: 2, repeat: Infinity }}
+              style={{
+                padding: 20, borderRadius: 20,
+                background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
+                border: '1px solid var(--border-glass)', boxShadow: 'var(--shadow-sm)',
+                display: 'flex', flexDirection: 'column', gap: 12
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ height: 13, width: '70px', borderRadius: 4, background: 'var(--border-card)' }} />
+                <div style={{ height: 28, width: 40, borderRadius: 6, background: 'var(--border-card)' }} />
+              </div>
+              <div style={{ height: 6, width: '100%', borderRadius: 3, background: 'var(--border-card)' }} />
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <div style={{ height: 11, width: '90px', borderRadius: 4, background: 'var(--border-card)' }} />
+                <div style={{ height: 11, width: '50px', borderRadius: 4, background: 'var(--border-card)' }} />
+              </div>
+            </motion.div>
+
+            {/* System Weights Skeleton */}
+            <motion.div
+              animate={{ opacity: [0.5, 1, 0.5] }}
+              transition={{ duration: 2, repeat: Infinity }}
+              style={{
+                padding: 20, borderRadius: 20,
+                background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
+                border: '1px solid var(--border-glass)', boxShadow: 'var(--shadow-sm)',
+                display: 'flex', flexDirection: 'column', gap: 14
+              }}
+            >
+              <div style={{ height: 13, width: '100px', borderRadius: 4, background: 'var(--border-card)' }} />
+              {[1, 2, 3].map(i => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--border-card)' }} />
+                  <div style={{ height: 11, width: '60px', borderRadius: 4, background: 'var(--border-card)', flex: 1 }} />
+                  <div style={{ width: 80, height: 6, borderRadius: 3, background: 'var(--border-card)' }} />
+                  <div style={{ height: 11, width: '24px', borderRadius: 4, background: 'var(--border-card)' }} />
+                </div>
+              ))}
+            </motion.div>
+          </div>
+        </div>
       </div>
     );
   }

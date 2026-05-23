@@ -11,13 +11,7 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadsDir),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    cb(null, `${req.userId}_${Date.now()}${ext}`);
-  }
-});
+const storage = multer.memoryStorage();
 
 const upload = multer({
   storage,
@@ -175,16 +169,10 @@ router.post("/url", auth, async (req, res) => {
       contentType = response.headers.get('content-type') || '';
     }
 
-    // Step 3: Determine file extension from content type
-    let ext = '.jpg';
-    if (contentType.includes('png')) ext = '.png';
-    else if (contentType.includes('gif')) ext = '.gif';
-    else if (contentType.includes('webp')) ext = '.webp';
-    else if (contentType.includes('avif')) ext = '.avif';
-
-    // Step 4: Save the image locally
-    const filename = `${req.userId}_${Date.now()}${ext}`;
-    const filePath = path.join(uploadsDir, filename);
+    // Step 3: Determine MIME type
+    if (!contentType || !contentType.startsWith("image/")) {
+      contentType = "image/jpeg";
+    }
 
     const buffer = Buffer.from(await response.arrayBuffer());
 
@@ -194,15 +182,16 @@ router.post("/url", auth, async (req, res) => {
       return res.status(400).json({ error: validation.reason });
     }
 
-    fs.writeFileSync(filePath, buffer);
+    // Step 4: Convert to Base64
+    const base64Data = buffer.toString("base64");
+    const dataUrl = `data:${contentType};base64,${base64Data}`;
 
-    const localUrl = `/uploads/vision/${filename}`;
     const count = await VisionPin.countDocuments({ userId: req.userId });
-    console.log(`[Vision URL] Creating pin with imageUrl: ${localUrl}, count: ${count}`);
+    console.log(`[Vision URL] Creating pin with base64 data, count: ${count}`);
 
     const pin = await VisionPin.create({
       userId: req.userId,
-      imageUrl: localUrl,
+      imageUrl: dataUrl,
       caption: caption || "",
       order: count
     });
@@ -222,24 +211,24 @@ router.post("/upload", auth, upload.single("image"), async (req, res) => {
 
     if (!req.userId) {
       console.error("[Vision Upload] req.userId is missing!");
-      if (req.file && req.file.path) fs.unlinkSync(req.file.path);
       return res.status(401).json({ error: "User ID not found" });
     }
 
-    console.log(`[Vision Upload] File: ${req.file.filename}, UserId: ${req.userId}, Size: ${req.file.size}`);
+    console.log(`[Vision Upload] File buffer received, UserId: ${req.userId}, Size: ${req.file.size}`);
 
     // Validate the uploaded file's magic bytes
-    const fileBuffer = fs.readFileSync(req.file.path);
-    const validation = validateImageBuffer(fileBuffer);
+    const validation = validateImageBuffer(req.file.buffer);
     if (!validation.valid) {
-      // Clean up the invalid file
-      fs.unlinkSync(req.file.path);
       return res.status(400).json({ error: validation.reason });
     }
 
-    const imageUrl = `/uploads/vision/${req.file.filename}`;
+    // Convert file to Base64
+    const base64Data = req.file.buffer.toString("base64");
+    const mimeType = req.file.mimetype || "image/jpeg";
+    const imageUrl = `data:${mimeType};base64,${base64Data}`;
+
     const count = await VisionPin.countDocuments({ userId: req.userId });
-    console.log(`[Vision Upload] Creating pin with imageUrl: ${imageUrl}, count: ${count}`);
+    console.log(`[Vision Upload] Creating pin with base64 imageUrl, count: ${count}`);
 
     const pin = await VisionPin.create({
       userId: req.userId,
@@ -252,10 +241,6 @@ router.post("/upload", auth, upload.single("image"), async (req, res) => {
     res.status(201).json(pin);
   } catch (err) {
     console.error("[Vision Upload] Error:", err.message, err.stack);
-    if (req.file && req.file.path && fs.existsSync(req.file.path)) {
-      console.log(`[Vision Upload] Cleaning up file: ${req.file.path}`);
-      fs.unlinkSync(req.file.path);
-    }
     res.status(500).json({ error: err.message });
   }
 });

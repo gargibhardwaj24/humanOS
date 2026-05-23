@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ArrowLeft, Check, Plus, X, Sparkles, Target, Sliders, Send, Bot, User, Clock, Zap, Info, ChevronUp } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Check, X, Sparkles, Target, Sliders, Bot, Info, RefreshCw, TrendingUp, Zap } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
 import { getToken } from '../../utils/authToken';
 import { useNavigate } from 'react-router-dom';
@@ -15,6 +15,22 @@ function SystemIcon({ name, size = 18 }) {
   return <span style={{ fontSize: size }}>{typeof icons[name] === 'string' ? icons[name] : '🎯'}</span>;
 }
 
+/* Emoji map for trending goal cards */
+const GOAL_EMOJIS = {
+  python: '🐍', devops: '☁️', fitness: '💪', guitar: '🎸',
+  'data science': '📊', 'data-science': '📊', content: '🎬',
+  'public speaking': '🎤', startup: '🚀', design: '🎨',
+  writing: '✍️', cooking: '🍳', language: '🌍', music: '🎵',
+};
+
+function getGoalEmoji(title) {
+  const lower = (title || '').toLowerCase();
+  for (const [key, emoji] of Object.entries(GOAL_EMOJIS)) {
+    if (lower.includes(key)) return emoji;
+  }
+  return '🎯';
+}
+
 export default function IntentSetup({ onComplete, userName: userNameProp }) {
   const navigate = useNavigate();
   const [userName, setUserName] = useState(userNameProp || 'User');
@@ -25,11 +41,17 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
   const [goalInput, setGoalInput] = useState('');
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
+  const [defaultAnswers, setDefaultAnswers] = useState({});
   const [activeQuestionIdx, setActiveQuestionIdx] = useState(0);
   const [plan, setPlan] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [responseSource, setResponseSource] = useState(''); // 'ai' | 'cache' | 'fallback'
+
+  // Trending goals state
+  const [trending, setTrending] = useState([]);
+  const [trendingLoading, setTrendingLoading] = useState(true);
 
   // Plan editing state
   const [customTitle, setCustomTitle] = useState('');
@@ -38,9 +60,14 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
   const [preferences, setPreferences] = useState({ dailyTaskCount: 4, effortLevel: 'balanced' });
   const [targetDate, setTargetDate] = useState('');
 
+  // Regeneration state
+  const [regenerating, setRegenerating] = useState(false);
+  const [answersModified, setAnswersModified] = useState(false);
+
   // Flow: 'goal' -> 'questions' -> 'review'
   const [phase, setPhase] = useState('goal');
 
+  // ── Fetch user profile ──
   useEffect(() => {
     if (!userNameProp) {
       const token = getToken();
@@ -51,33 +78,79 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
     }
   }, [userNameProp]);
 
+  // ── Fetch trending goals on mount ──
+  useEffect(() => {
+    const fetchTrending = async () => {
+      try {
+        const res = await apiFetch(`${API}/gemini/trending`);
+        const data = await res.json();
+        if (data.trending && Array.isArray(data.trending)) {
+          setTrending(data.trending);
+        }
+      } catch (err) {
+        console.warn('Failed to fetch trending goals:', err);
+      } finally {
+        setTrendingLoading(false);
+      }
+    };
+    fetchTrending();
+  }, []);
+
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [activeQuestionIdx, questions.length]);
 
-  // ── Ask AI for questions ──
-  const handleAskQuestions = async () => {
-    if (!goalName.trim() || !goalInput.trim()) return;
-    setCustomTitle(goalName.trim());
-    setCustomDesc(goalInput.trim());
+  // ── Unified: Generate goal (questions + plan in one call) ──
+  const handleGenerateGoal = async (overrideGoal) => {
+    const goalText = overrideGoal || `${goalName.trim()}: ${goalInput.trim()}`;
+    if (!goalText.trim()) return;
+
+    if (!overrideGoal) {
+      setCustomTitle(goalName.trim());
+      setCustomDesc(goalInput.trim());
+    }
+
     setLoading(true);
     setError('');
     try {
       const token = getToken();
-      const res = await apiFetch(`${API}/gemini/ask-questions`, {
+      const res = await apiFetch(`${API}/gemini/generate-goal`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ goal: `${goalName.trim()}: ${goalInput.trim()}` })
+        body: JSON.stringify({ goal: goalText })
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error || 'Failed to generate questions.'); return; }
-      if (data.questions && Array.isArray(data.questions)) {
+
+      if (!res.ok) {
+        // Rate limited — show error with suggestion to use trending goals
+        if (data.rateLimited) {
+          setError(data.error || "Daily AI limit reached. Try a suggested goal below!");
+          return;
+        }
+        setError(data.error || 'Failed to generate goal.');
+        return;
+      }
+
+      // Handle merged response: { questions, defaultAnswers, plan, source }
+      if (data.questions && data.plan) {
         setQuestions(data.questions);
+        setDefaultAnswers(data.defaultAnswers || {});
+        // Pre-fill answers with defaults
+        const prefilled = {};
+        if (data.defaultAnswers) {
+          Object.entries(data.defaultAnswers).forEach(([k, v]) => { prefilled[k] = v; });
+        }
+        setAnswers(prefilled);
         setActiveQuestionIdx(0);
-        setAnswers({});
+        setPlan(data.plan);
+        setCustomTitle(data.plan.title || goalName.trim());
+        setCustomDesc(data.plan.description || goalInput.trim());
+        setSystems(data.plan.systems.map(s => ({ ...s, enabled: true })));
+        setResponseSource(data.source || 'ai');
+        setAnswersModified(false);
         setPhase('questions');
       } else {
-        setError('Failed to generate questions. Please try again.');
+        setError('Unexpected response format. Please try again.');
       }
     } catch (err) {
       console.error(err);
@@ -87,34 +160,60 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
     }
   };
 
-  // ── Generate plan ──
-  const handleGeneratePlan = async () => {
-    setLoading(true);
+  // ── Handle clicking a trending/suggested goal ──
+  const handleTrendingClick = (item) => {
+    setGoalName(item.title);
+    setGoalInput(item.goalText || item.title);
+    handleGenerateGoal(item.goalText || item.title);
+  };
+
+  // ── Track when user modifies answers away from defaults ──
+  const handleAnswerChange = (questionId, value) => {
+    setAnswers(prev => ({ ...prev, [questionId]: value }));
+    // Check if any answer differs from default
+    const newAnswers = { ...answers, [questionId]: value };
+    const modified = Object.keys(newAnswers).some(k =>
+      newAnswers[k] !== defaultAnswers[k]
+    );
+    setAnswersModified(modified);
+  };
+
+  // ── Regenerate plan with AI using modified answers ──
+  const handleRegeneratePlan = async () => {
+    setRegenerating(true);
     setError('');
     try {
       const token = getToken();
       const answersArr = questions.map(q => ({ question: q.question, answer: answers[q.id] }));
-      const res = await apiFetch(`${API}/gemini/generate-plan`, {
+      const res = await apiFetch(`${API}/gemini/regenerate-plan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ goal: goalInput.trim(), answers: answersArr })
+        body: JSON.stringify({ goal: goalInput.trim() || goalName.trim(), answers: answersArr })
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error || 'Failed to generate plan.'); return; }
+
+      if (!res.ok) {
+        if (data.rateLimited) {
+          setError(data.error || "AI limit reached. You can still use the current plan!");
+        } else {
+          setError(data.error || 'Failed to regenerate plan.');
+        }
+        return;
+      }
+
       if (data.plan) {
         setPlan(data.plan);
         setCustomTitle(data.plan.title);
         setCustomDesc(data.plan.description);
         setSystems(data.plan.systems.map(s => ({ ...s, enabled: true })));
-        setPhase('review');
-      } else {
-        setError('Failed to generate plan. Please try again.');
+        setResponseSource('ai');
+        setAnswersModified(false);
       }
     } catch (err) {
       console.error(err);
-      setError('Connection error. Please check your server is running.');
+      setError('Connection error. Please try again.');
     } finally {
-      setLoading(false);
+      setRegenerating(false);
     }
   };
 
@@ -208,107 +307,204 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-[36px]" style={{ fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0, lineHeight: 1.2 }}>
             {phase === 'goal' && <>What do you want to <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>achieve?</span></>}
-            {phase === 'questions' && <>Let's understand your <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>context</span></>}
+            {phase === 'questions' && <>Let's personalize your <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>plan</span></>}
             {phase === 'review' && <>Your personalized <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>plan</span></>}
           </h1>
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', fontWeight: 500, marginTop: 8 }}>
-            {phase === 'goal' && 'Describe your goal and AI will craft a tailored execution plan.'}
-            {phase === 'questions' && `Question ${activeQuestionIdx + 1} of ${questions.length}`}
+            {phase === 'goal' && 'Describe your goal or pick a trending one below.'}
+            {phase === 'questions' && `Question ${activeQuestionIdx + 1} of ${questions.length} — adjust answers to personalize your plan`}
             {phase === 'review' && 'Review, customize, and launch your goal.'}
           </p>
         </div>
 
         {/* ═══ PHASE: GOAL INPUT ═══ */}
         {phase === 'goal' && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="p-6 sm:p-8" style={{
-            background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
-            border: '1px solid var(--bg-glass)', borderRadius: 28,
-            boxShadow: '0 8px 32px var(--shadow-sm)'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-              <div style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--cta-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Bot size={20} color="#fff" />
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+            {/* Goal input card */}
+            <div className="p-6 sm:p-8" style={{
+              background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
+              border: '1px solid var(--bg-glass)', borderRadius: 28,
+              boxShadow: '0 8px 32px var(--shadow-sm)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--cta-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Bot size={20} color="#fff" />
+                </div>
+                <div>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>AI Assistant</span>
+                  <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0 }}>Name your goal and describe what you want to achieve</p>
+                </div>
               </div>
-              <div>
-                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>AI Assistant</span>
-                <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0 }}>Name your goal and describe what you want to achieve</p>
-              </div>
+
+              {/* Goal Name */}
+              <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6, display: 'block' }}>Goal Name</label>
+              <input
+                value={goalName}
+                onChange={e => setGoalName(e.target.value)}
+                placeholder="e.g. Learn Guitar, DevOps Career, Content Creation"
+                style={{
+                  width: '100%', padding: '14px 18px', borderRadius: 14,
+                  border: '2px solid rgba(197,223,139,0.4)', background: 'var(--bg-glass)',
+                  outline: 'none', fontSize: 16, fontWeight: 700, color: 'var(--text-primary)',
+                  transition: 'border-color 0.2s', boxSizing: 'border-box', marginBottom: 16
+                }}
+                onFocus={e => e.target.style.borderColor = '#6b9e1f'}
+                onBlur={e => e.target.style.borderColor = 'rgba(197,223,139,0.4)'}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (goalName.trim() && goalInput.trim() && !loading) handleGenerateGoal();
+                  }
+                }}
+              />
+
+              {/* Goal Description */}
+              <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6, display: 'block' }}>Describe Your Goal briefly</label>
+              <textarea
+                value={goalInput}
+                onChange={e => setGoalInput(e.target.value)}
+                placeholder="Tell AI more about what you want to achieve, your background.. (Try to be less vague)"
+                rows={3}
+                style={{
+                  width: '100%', padding: '14px 18px', borderRadius: 14,
+                  border: '2px solid rgba(197,223,139,0.4)', background: 'var(--bg-glass)',
+                  outline: 'none', fontSize: 14, fontWeight: 500, color: 'var(--text-primary)',
+                  resize: 'none', lineHeight: 1.6, transition: 'border-color 0.2s',
+                  boxSizing: 'border-box'
+                }}
+                onFocus={e => e.target.style.borderColor = '#6b9e1f'}
+                onBlur={e => e.target.style.borderColor = 'rgba(197,223,139,0.4)'}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (goalName.trim() && goalInput.trim() && !loading) handleGenerateGoal();
+                  }
+                }}
+              />
+
+              {error && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                  style={{ marginTop: 12, padding: '10px 16px', borderRadius: 12, background: '#fef2f2', border: '1px solid #fecaca', fontSize: 13, color: '#dc2626', fontWeight: 500 }}>
+                  {error}
+                </motion.div>
+              )}
+
+              <button
+                disabled={!goalName.trim() || !goalInput.trim() || loading}
+                onClick={() => handleGenerateGoal()}
+                style={{
+                  marginTop: 16, width: '100%', padding: '14px 24px', borderRadius: 16,
+                  background: (goalName.trim() && goalInput.trim()) ? 'var(--cta-gradient)' : '#e2e8f0',
+                  border: 'none', color: (goalName.trim() && goalInput.trim()) ? '#fff' : 'var(--text-muted)',
+                  fontSize: 15, fontWeight: 700, cursor: (goalName.trim() && goalInput.trim()) ? 'pointer' : 'not-allowed',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                  boxShadow: (goalName.trim() && goalInput.trim()) ? '0 8px 24px rgba(61,90,15,0.25)' : 'none',
+                  transition: 'all 0.3s'
+                }}
+              >
+                {loading ? <MathLoader text="Generating your personalized plan" /> : <>Generate Plan <Sparkles size={16} /></>}
+              </button>
             </div>
 
-            {/* Goal Name */}
-            <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6, display: 'block' }}>Goal Name</label>
-            <input
-              value={goalName}
-              onChange={e => setGoalName(e.target.value)}
-              placeholder="e.g. Learn Guitar, DevOps Career, Content Creation"
-              style={{
-                width: '100%', padding: '14px 18px', borderRadius: 14,
-                border: '2px solid rgba(197,223,139,0.4)', background: 'var(--bg-glass)',
-                outline: 'none', fontSize: 16, fontWeight: 700, color: 'var(--text-primary)',
-                transition: 'border-color 0.2s', boxSizing: 'border-box', marginBottom: 16
-              }}
-              onFocus={e => e.target.style.borderColor = '#6b9e1f'}
-              onBlur={e => e.target.style.borderColor = 'rgba(197,223,139,0.4)'}
-              onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  if (goalName.trim() && goalInput.trim() && !loading) handleAskQuestions();
-                }
-              }}
-            />
+            {/* ── Trending / Suggested Goals ── */}
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+                <TrendingUp size={16} color="var(--accent)" />
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.02em' }}>
+                  TRENDING GOALS
+                </span>
+                <Zap size={12} color="var(--accent)" />
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)' }}>
+                  Click to get an instant plan — no AI quota used!
+                </span>
+              </div>
 
-            {/* Goal Description */}
-            <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6, display: 'block' }}>Describe Your Goal briefly</label>
-            <textarea
-              value={goalInput}
-              onChange={e => setGoalInput(e.target.value)}
-              placeholder="Tell AI more about what you want to achieve, your background.. (Try to be less vague)"
-              rows={3}
-              style={{
-                width: '100%', padding: '14px 18px', borderRadius: 14,
-                border: '2px solid rgba(197,223,139,0.4)', background: 'var(--bg-glass)',
-                outline: 'none', fontSize: 14, fontWeight: 500, color: 'var(--text-primary)',
-                resize: 'none', lineHeight: 1.6, transition: 'border-color 0.2s',
-                boxSizing: 'border-box'
-              }}
-              onFocus={e => e.target.style.borderColor = '#6b9e1f'}
-              onBlur={e => e.target.style.borderColor = 'rgba(197,223,139,0.4)'}
-              onKeyDown={e => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  if (goalName.trim() && goalInput.trim() && !loading) handleAskQuestions();
-                }
-              }}
-            />
-
-            {error && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                style={{ marginTop: 12, padding: '10px 16px', borderRadius: 12, background: '#fef2f2', border: '1px solid #fecaca', fontSize: 13, color: '#dc2626', fontWeight: 500 }}>
-                {error}
-              </motion.div>
-            )}
-
-            <button
-              disabled={!goalName.trim() || !goalInput.trim() || loading}
-              onClick={handleAskQuestions}
-              style={{
-                marginTop: 16, width: '100%', padding: '14px 24px', borderRadius: 16,
-                background: (goalName.trim() && goalInput.trim()) ? 'var(--cta-gradient)' : '#e2e8f0',
-                border: 'none', color: (goalName.trim() && goalInput.trim()) ? '#fff' : 'var(--text-muted)',
-                fontSize: 15, fontWeight: 700, cursor: (goalName.trim() && goalInput.trim()) ? 'pointer' : 'not-allowed',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                boxShadow: (goalName.trim() && goalInput.trim()) ? '0 8px 24px rgba(61,90,15,0.25)' : 'none',
-                transition: 'all 0.3s'
-              }}
-            >
-              {loading ? <MathLoader text="Let's find what's best for you" /> : <>Ask AI <Sparkles size={16} /></>}
-            </button>
+              {trendingLoading ? (
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  {[1, 2, 3, 4, 5, 6].map(i => (
+                    <div key={i} style={{
+                      width: 180, height: 72, borderRadius: 16,
+                      background: 'var(--bg-glass)', border: '1px solid var(--border-glass)',
+                      animation: 'pulse 1.5s ease-in-out infinite',
+                    }} />
+                  ))}
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  {trending.map((item, idx) => (
+                    <motion.button
+                      key={idx}
+                      whileHover={{ scale: 1.04, y: -2 }}
+                      whileTap={{ scale: 0.97 }}
+                      onClick={() => handleTrendingClick(item)}
+                      disabled={loading}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 10,
+                        padding: '14px 18px', borderRadius: 16,
+                        background: 'var(--bg-glass)', backdropFilter: 'blur(10px)',
+                        border: '1px solid var(--border-glass)',
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                        cursor: loading ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.2s', textAlign: 'left',
+                        opacity: loading ? 0.6 : 1,
+                        minWidth: 170,
+                      }}
+                    >
+                      <span style={{ fontSize: 22 }}>{getGoalEmoji(item.title)}</span>
+                      <div>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'block', lineHeight: 1.3 }}>
+                          {item.title.length > 30 ? item.title.substring(0, 30) + '…' : item.title}
+                        </span>
+                        {item.hitCount > 0 && (
+                          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)' }}>
+                            🔥 {item.hitCount} {item.hitCount === 1 ? 'use' : 'uses'}
+                          </span>
+                        )}
+                      </div>
+                    </motion.button>
+                  ))}
+                </div>
+              )}
+            </div>
           </motion.div>
         )}
 
         {/* ═══ PHASE: QUESTIONS (Chat-style, one at a time) ═══ */}
         {phase === 'questions' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+
+            {/* Fallback / Cache banner */}
+            {(responseSource === 'fallback' || responseSource === 'cache') && (
+              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 10,
+                  padding: '12px 18px', borderRadius: 14,
+                  background: responseSource === 'fallback' ? 'rgba(224,116,96,0.08)' : 'rgba(61,90,15,0.06)',
+                  border: `1px solid ${responseSource === 'fallback' ? 'rgba(224,116,96,0.15)' : 'rgba(61,90,15,0.12)'}`,
+                }}>
+                <Info size={16} color={responseSource === 'fallback' ? '#e07460' : '#6b9e1f'} style={{ flexShrink: 0 }} />
+                <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
+                  {responseSource === 'fallback'
+                    ? '📋 This plan was generated from a template (AI quota reached). You can customize it below!'
+                    : '⚡ Loaded from cache — instant response! Adjust the answers to personalize.'}
+                </p>
+              </motion.div>
+            )}
+
+            {/* Pre-filled note */}
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                padding: '10px 16px', borderRadius: 12,
+                background: 'rgba(61,90,15,0.04)', border: '1px solid rgba(61,90,15,0.08)',
+              }}>
+              <Sparkles size={14} color="var(--accent)" />
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                Answers are pre-filled with AI's best guess. Adjust them if needed, then continue.
+              </span>
+            </motion.div>
+
             {/* Previously answered questions (collapsed, clickable to edit) */}
             {questions.slice(0, activeQuestionIdx).map((q, idx) => (
               <motion.div key={q.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
@@ -327,7 +523,12 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                   <Check size={14} color="var(--accent)" style={{ marginLeft: 'auto' }} />
                 </div>
                 <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', margin: '0 0 4px' }}>{q.question}</p>
-                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>{answers[q.id]}</p>
+                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+                  {answers[q.id]}
+                  {answers[q.id] !== defaultAnswers[q.id] && (
+                    <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--accent)', marginLeft: 8, padding: '2px 6px', background: 'rgba(107,158,31,0.1)', borderRadius: 4 }}>MODIFIED</span>
+                  )}
+                </p>
               </motion.div>
             ))}
 
@@ -364,7 +565,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                       const selected = answers[questions[activeQuestionIdx].id] === opt;
                       return (
                         <motion.button key={opt} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-                          onClick={() => setAnswers(prev => ({ ...prev, [questions[activeQuestionIdx].id]: opt }))}
+                          onClick={() => handleAnswerChange(questions[activeQuestionIdx].id, opt)}
                           style={{
                             padding: '10px 18px', borderRadius: 12,
                             background: selected ? 'var(--cta-gradient)' : 'var(--bg-glass)',
@@ -384,14 +585,14 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                     autoFocus
                     type={questions[activeQuestionIdx]?.type === 'number' ? 'number' : 'text'}
                     value={answers[questions[activeQuestionIdx]?.id] || ''}
-                    onChange={e => setAnswers(prev => ({ ...prev, [questions[activeQuestionIdx].id]: e.target.value }))}
+                    onChange={e => handleAnswerChange(questions[activeQuestionIdx].id, e.target.value)}
                     placeholder={questions[activeQuestionIdx]?.placeholder || 'Type your answer...'}
                     onKeyDown={e => {
                       if (e.key === 'Enter' && answers[questions[activeQuestionIdx]?.id]?.toString().trim()) {
                         if (activeQuestionIdx < questions.length - 1) {
                           setActiveQuestionIdx(prev => prev + 1);
-                        } else if (allQuestionsAnswered) {
-                          handleGeneratePlan();
+                        } else {
+                          setPhase('review');
                         }
                       }
                     }}
@@ -446,7 +647,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                   ) : (
                     <button
                       disabled={!allQuestionsAnswered}
-                      onClick={handleGeneratePlan}
+                      onClick={() => setPhase('review')}
                       style={{
                         padding: '10px 20px', borderRadius: 12,
                         background: allQuestionsAnswered ? 'var(--cta-gradient)' : '#e2e8f0',
@@ -457,7 +658,7 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                         boxShadow: allQuestionsAnswered ? '0 4px 12px rgba(61,90,15,0.2)' : 'none'
                       }}
                     >
-                      Generate Plan
+                      Review Plan <ArrowRight size={14} />
                     </button>
                   )}
                 </div>
@@ -487,6 +688,22 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
           >
             {/* Left Column */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+              {/* Fallback banner in review */}
+              {responseSource === 'fallback' && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 10,
+                    padding: '12px 18px', borderRadius: 14,
+                    background: 'rgba(224,116,96,0.08)', border: '1px solid rgba(224,116,96,0.15)',
+                  }}>
+                  <Info size={16} color="#e07460" style={{ flexShrink: 0 }} />
+                  <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
+                    📋 This plan was generated from a template. You can fully customize it below.
+                  </p>
+                </motion.div>
+              )}
+
               {/* Title & Description Card */}
               <div className="p-5 sm:p-7" style={{
                 background: 'var(--bg-glass)', backdropFilter: 'blur(20px)',
@@ -627,6 +844,35 @@ export default function IntentSetup({ onComplete, userName: userNameProp }) {
                   ))}
                 </div>
               </div>
+
+              {/* Regenerate with AI button */}
+              {answersModified && (
+                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+                  <button
+                    disabled={regenerating}
+                    onClick={handleRegeneratePlan}
+                    style={{
+                      width: '100%', padding: '14px 20px', borderRadius: 16,
+                      background: regenerating ? 'var(--bg-glass)' : 'rgba(107,158,31,0.08)',
+                      border: '1px solid rgba(107,158,31,0.2)',
+                      color: 'var(--accent)', fontSize: 13, fontWeight: 700,
+                      cursor: regenerating ? 'not-allowed' : 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                      transition: 'all 0.2s'
+                    }}
+                  >
+                    {regenerating ? (
+                      <MathLoader text="Regenerating plan with your answers" />
+                    ) : (
+                      <>
+                        <RefreshCw size={16} />
+                        Regenerate Plan with AI
+                        <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>(uses 1 AI credit)</span>
+                      </>
+                    )}
+                  </button>
+                </motion.div>
+              )}
 
               {/* Action Buttons */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 'auto' }}>
