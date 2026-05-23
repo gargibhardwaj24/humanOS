@@ -7,7 +7,7 @@ import TimelineView from './TimelineView';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Compass, LayoutGrid, Clock, Settings, Bell, Target, ArrowLeft, Edit3, Check, Trash2 } from 'lucide-react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
-import MathLoader from '../../components/MathLoader';
+// import MathLoader from '../../components/MathLoader';
 import DashboardNav from '../../components/DashboardNav';
 import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
@@ -123,7 +123,7 @@ export default function GoalEngine() {
         background: 'var(--bg-page)', transition: 'background-color 0.5s',
         display: 'flex', alignItems: 'center', justifyContent: 'center'
       }}>
-        <MathLoader text="Loading your engine..." />
+        {/* <MathLoader text="Loading your engine..." /> */}
       </div>
     );
   }

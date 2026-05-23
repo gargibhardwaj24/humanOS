@@ -106,6 +106,7 @@ Return ONLY a valid JSON array with this exact structure, no markdown fences:
 [
   {
     "title": "Specific progressive action step",
+    "description": "A 1-2 sentence detailed description of what to do for this task",
     "category": "practice|learn|build|apply|reflect|mixed",
     "effort": "light|medium|deep",
     "estimatedMinutes": 30,
@@ -127,6 +128,7 @@ Return ONLY a valid JSON array with this exact structure, no markdown fences:
         // Fallback to minimal placeholder tasks if AI fails
         generatedTasks = systems.map(s => ({
           title: `Focus session: ${s.name}`,
+          description: `Spend some focused time working on the active tasks in your ${s.name} system.`,
           category: 'mixed',
           effort: 'medium',
           estimatedMinutes: 30,
@@ -144,6 +146,7 @@ Return ONLY a valid JSON array with this exact structure, no markdown fences:
             intentId: intent._id,
             systemId: matchedSystem._id,
             title: t.title,
+            description: t.description || `Focused action session for the ${matchedSystem.name} system.`,
             category: t.category || 'mixed',
             effort: t.effort || 'medium',
             estimatedMinutes: t.estimatedMinutes || 30,

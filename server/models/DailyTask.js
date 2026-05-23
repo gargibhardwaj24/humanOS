@@ -54,6 +54,10 @@ const DailyTaskSchema = new mongoose.Schema({
     type: String,
     default: null
   },
+  description: {
+    type: String,
+    default: ""
+  },
   notes: {
     type: String,
     default: ""

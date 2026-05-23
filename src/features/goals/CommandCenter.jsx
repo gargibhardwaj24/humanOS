@@ -32,6 +32,7 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
   const [noteTaskId, setNoteTaskId] = useState(null);
   const [noteText, setNoteText] = useState('');
   const [recentHistory, setRecentHistory] = useState([]);
+  const [selectedTask, setSelectedTask] = useState(null);
 
   const systemMap = useMemo(() => {
     const map = {};
@@ -399,7 +400,10 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
                         boxShadow: `0 0 8px ${system?.color || 'var(--accent)'}40`
                       }} />
 
-                      <div style={{ flex: 1 }}>
+                      <div 
+                        style={{ flex: 1, cursor: 'pointer' }}
+                        onClick={() => setSelectedTask(task)}
+                      >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                           <span style={{ fontSize: 11, fontWeight: 700, color: system?.color || 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             {system?.name || 'System'}
@@ -411,7 +415,7 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
                             {getEffortEmoji(task.effort)} {effortStyle.label}
                           </span>
                         </div>
-                        <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', margin: 0, lineHeight: 1.4 }}>
+                        <h3 className="hover:text-[color:var(--accent)] transition-colors" style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', margin: 0, lineHeight: 1.4 }}>
                           {task.title}
                         </h3>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
@@ -568,7 +572,10 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
                       }}>
                         <Check size={14} color="#4aa02c" strokeWidth={3} />
                       </div>
-                      <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', textDecoration: 'line-through', flex: 1 }}>
+                      <span 
+                        style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', textDecoration: 'line-through', flex: 1, cursor: 'pointer' }}
+                        onClick={() => setSelectedTask(task)}
+                      >
                         {task.title}
                       </span>
                       <span style={{ fontSize: 11, fontWeight: 600, color: system?.color || 'var(--accent)' }}>
@@ -595,9 +602,12 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
                     display: 'flex', alignItems: 'center', gap: 10, opacity: 0.5
                   }}>
                     <SkipForward size={14} color="var(--text-muted)" />
-                    <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)', flex: 1 }}>
-                      {task.title}
-                    </span>
+                     <span 
+                       style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)', flex: 1, cursor: 'pointer' }}
+                       onClick={() => setSelectedTask(task)}
+                     >
+                       {task.title}
+                     </span>
                   </div>
                 ))}
               </div>
@@ -689,6 +699,130 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
           </div>
         </div>
       </div>
+      <AnimatePresence>
+        {selectedTask && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 300,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'rgba(0, 0, 0, 0.5)',
+              backdropFilter: 'blur(8px)',
+              padding: 20
+            }}
+            onClick={() => setSelectedTask(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+              style={{
+                width: '100%',
+                maxWidth: 480,
+                background: 'var(--bg-card-solid)',
+                borderRadius: 28,
+                padding: 32,
+                boxShadow: 'var(--shadow-lg)',
+                border: '1px solid var(--border-card)',
+                position: 'relative'
+              }}
+              onClick={e => e.stopPropagation()}
+            >
+              {/* Close Button */}
+              <button
+                onClick={() => setSelectedTask(null)}
+                style={{
+                  position: 'absolute',
+                  top: 20,
+                  right: 20,
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  background: 'var(--bg-glass)',
+                  border: '1px solid var(--border-glass)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--text-muted)',
+                  fontSize: 16,
+                  fontWeight: 'bold',
+                  transition: 'all 0.2s',
+                  lineHeight: 1
+                }}
+                className="hover:text-red-500"
+              >
+                ✕
+              </button>
+
+              {/* System Badge */}
+              {(() => {
+                const system = systemMap[selectedTask.systemId];
+                return (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                    <div style={{
+                      width: 8, height: 8, borderRadius: '50%',
+                      background: system?.color || 'var(--accent)',
+                      boxShadow: `0 0 8px ${system?.color || 'var(--accent)'}40`
+                    }} />
+                    <span style={{ fontSize: 11, fontWeight: 700, color: system?.color || 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      {system?.name || 'System'}
+                    </span>
+                  </div>
+                );
+              })()}
+
+              {/* Task Title */}
+              <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-heading)', margin: '0 0 16px 0', lineHeight: 1.3 }}>
+                {selectedTask.title}
+              </h2>
+
+              {/* Task Badges */}
+              <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
+                <span style={{
+                  fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 8,
+                  background: (EFFORT_STYLES[selectedTask.effort] || EFFORT_STYLES.medium).bg,
+                  color: (EFFORT_STYLES[selectedTask.effort] || EFFORT_STYLES.medium).color
+                }}>
+                  {getEffortEmoji(selectedTask.effort)} {(EFFORT_STYLES[selectedTask.effort] || EFFORT_STYLES.medium).label}
+                </span>
+                <span style={{
+                  fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 8,
+                  background: 'var(--bg-glass)', color: 'var(--text-secondary)',
+                  border: '1px solid var(--border-glass)',
+                  display: 'flex', alignItems: 'center', gap: 4
+                }}>
+                  <Clock size={12} /> {selectedTask.estimatedMinutes || 30} mins
+                </span>
+                <span style={{
+                  fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 8,
+                  background: 'var(--bg-glass)', color: 'var(--text-secondary)',
+                  border: '1px solid var(--border-glass)'
+                }}>
+                  {getCategoryLabel(selectedTask.category)}
+                </span>
+              </div>
+
+              {/* Task Description */}
+              <div style={{ textAlign: 'left', marginBottom: 8 }}>
+                <h4 style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 8px 0' }}>
+                  Mission Details
+                </h4>
+                <p style={{ fontSize: 15, color: 'var(--text-secondary)', fontWeight: 500, lineHeight: 1.6, margin: 0 }}>
+                  {selectedTask.description || `Focused action session to make progressive steps in the ${systemMap[selectedTask.systemId]?.name || 'active'} system.`}
+                </p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
