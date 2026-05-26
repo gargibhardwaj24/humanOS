@@ -45,10 +45,19 @@ const apiLimiter = rateLimit({
     // Never rate-limit the silent token refresh — hitting the limit here
     // would silently log users out. The /auth/login limiter is the gate.
     if (req.path === "/auth/refresh") return true;
+    // Keepalive ping hit by external cron (e.g. cron-job.org) to prevent
+    // Render free-tier spin-down. Must not be rate-limited.
+    if (req.path === "/ping") return true;
     return false;
   },
 });
 app.use("/api/", apiLimiter);
+
+// Keepalive endpoint — point an external cron at GET /api/ping to keep
+// the Render free-tier instance warm. Returns quickly without touching the DB.
+app.get("/api/ping", (req, res) => {
+  res.json({ status: "ok", time: new Date().toISOString() });
+});
 
 // Serve uploaded files statically
 const path = require("path");
