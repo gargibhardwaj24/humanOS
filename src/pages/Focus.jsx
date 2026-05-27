@@ -84,6 +84,20 @@ export default function Focus() {
     }
     return totalActive;
   };
+
+  // Flush the in-flight period into the running total. Must be called whenever
+  // we transition from "running" to "paused" — including the auto-pause when
+  // the timer hits 0. Otherwise the natural-completion path leaves the current
+  // period unaccounted for, and handleCompleteSession sees actualDuration = 0.
+  const flushActivePeriod = () => {
+    const start = Number(localStorage.getItem('focusCurrentPeriodStart'));
+    if (start) {
+      const elapsed = Date.now() - start;
+      const prevTotal = Number(localStorage.getItem('focusTotalActiveMs')) || 0;
+      localStorage.setItem('focusTotalActiveMs', (prevTotal + elapsed).toString());
+      localStorage.removeItem('focusCurrentPeriodStart');
+    }
+  };
   const [activeTaskName, setActiveTaskName] = useState(() => localStorage.getItem('focusTaskName') || '');
   const [activeTaskDuration, setActiveTaskDuration] = useState(() => Number(localStorage.getItem('focusTaskDuration')) || 0);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
@@ -107,6 +121,7 @@ export default function Focus() {
           if (remaining > 0) {
             setTimeLeft(remaining);
           } else {
+            flushActivePeriod();
             setTimeLeft(0);
             setIsPaused(true);
             localStorage.setItem('focusIsPaused', 'true');
@@ -148,6 +163,7 @@ export default function Focus() {
         if (remaining > 0) {
           setTimeLeft(remaining);
         } else {
+          flushActivePeriod();
           setTimeLeft(0);
           setIsPaused(true);
           localStorage.setItem('focusIsPaused', 'true');
@@ -383,13 +399,7 @@ export default function Focus() {
       setIsPaused(true);
       localStorage.setItem('focusIsPaused', 'true');
       localStorage.setItem('focusTimeLeft', timeLeft.toString());
-      const start = Number(localStorage.getItem('focusCurrentPeriodStart'));
-      if (start) {
-        const elapsed = Date.now() - start;
-        const prevTotal = Number(localStorage.getItem('focusTotalActiveMs')) || 0;
-        localStorage.setItem('focusTotalActiveMs', (prevTotal + elapsed).toString());
-      }
-      localStorage.removeItem('focusCurrentPeriodStart');
+      flushActivePeriod();
     }
   };
 
