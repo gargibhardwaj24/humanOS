@@ -33,6 +33,10 @@ const DailyTaskSchema = new mongoose.Schema({
     type: Number,
     default: 30
   },
+  isFallback: {
+    type: Boolean,
+    default: false
+  },
   status: {
     type: String,
     enum: ["pending", "completed", "skipped", "deferred"],

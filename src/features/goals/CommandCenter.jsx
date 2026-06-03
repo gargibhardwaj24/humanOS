@@ -33,6 +33,12 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
   const [noteText, setNoteText] = useState('');
   const [recentHistory, setRecentHistory] = useState([]);
   const [selectedTask, setSelectedTask] = useState(null);
+  const [showEnergyModal, setShowEnergyModal] = useState(false);
+  const [awaitingGenerate, setAwaitingGenerate] = useState(false);
+
+  // Energy is asked once per calendar day. We key local storage by date so a
+  // page refresh doesn't re-prompt, but a new day always asks again.
+  const energyStorageKey = `humanos:energy:${new Date().toDateString()}`;
 
   const systemMap = useMemo(() => {
     const map = {};
@@ -40,61 +46,110 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
     return map;
   }, [systems]);
 
+  const fetchTodayTasks = async (headers) => {
+    const res = await apiFetch(`${API}/tasks/today?intentId=${intent._id}`, { headers });
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  };
+
+  const fetchHistory = async (headers) => {
+    const histRes = await apiFetch(`${API}/tasks/history?days=7&intentId=${intent._id}`, { headers });
+    const histData = await histRes.json();
+    setRecentHistory(Array.isArray(histData) ? histData : []);
+  };
+
+  const generateTasks = async (headers, energyValue) => {
+    await apiFetch(`${API}/tasks/generate`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ energy: energyValue || null })
+    });
+  };
+
+  // Resolve today's energy: prefer an explicit pick saved locally, otherwise
+  // derive it from today's logged mood. Returns null if neither exists yet.
+  const resolveEnergy = async (headers) => {
+    const stored = localStorage.getItem(energyStorageKey);
+    if (stored) { setEnergy(stored); return stored; }
+
+    const now = new Date();
+    const month = now.getMonth() + 1;
+    const year = now.getFullYear();
+    const entriesRes = await apiFetch(`${API}/entries?month=${month}&year=${year}`, { headers });
+    const entries = await entriesRes.json();
+
+    if (Array.isArray(entries)) {
+      const todayEntry = entries.find(e => {
+        const d = new Date(e.entryDate);
+        return d.getFullYear() === now.getFullYear() &&
+               d.getMonth() === now.getMonth() &&
+               d.getDate() === now.getDate();
+      });
+      if (todayEntry) {
+        let calculatedEnergy = 'medium';
+        if (['awful', 'bad'].includes(todayEntry.moodId)) calculatedEnergy = 'low';
+        if (['good', 'great'].includes(todayEntry.moodId)) calculatedEnergy = 'high';
+        setEnergy(calculatedEnergy);
+        return calculatedEnergy;
+      }
+    }
+    return null;
+  };
+
   const fetchTasksAndEnergy = async () => {
     if (!intent?._id) return;
     try {
       const token = getToken();
       const headers = { Authorization: `Bearer ${token}` };
 
-      // 1. Fetch or Generate Tasks — scoped to THIS intent
-      let res = await apiFetch(`${API}/tasks/today?intentId=${intent._id}`, { headers });
-      let todayTasks = await res.json();
+      const resolvedEnergy = await resolveEnergy(headers);
+      await fetchHistory(headers);
 
-      if (!Array.isArray(todayTasks) || todayTasks.length === 0) {
-        // Trigger generation for all intents (server handles it)
-        await apiFetch(`${API}/tasks/generate`, {
-          method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }
-        });
-        // Re-fetch only THIS intent's tasks
-        const reRes = await apiFetch(`${API}/tasks/today?intentId=${intent._id}`, { headers });
-        todayTasks = await reRes.json();
-      }
+      let todayTasks = await fetchTodayTasks(headers);
 
-      setTasks(Array.isArray(todayTasks) ? todayTasks : []);
-
-      // 2. Fetch History for Momentum — scoped to THIS intent
-      const histRes = await apiFetch(`${API}/tasks/history?days=7&intentId=${intent._id}`, { headers });
-      const histData = await histRes.json();
-      setRecentHistory(Array.isArray(histData) ? histData : []);
-
-      // 3. Fetch Mood for Energy Mapping
-      const now = new Date();
-      const month = now.getMonth() + 1;
-      const year = now.getFullYear();
-      const entriesRes = await apiFetch(`${API}/entries?month=${month}&year=${year}`, { headers });
-      const entries = await entriesRes.json();
-
-      if (Array.isArray(entries)) {
-        const todayEntry = entries.find(e => {
-          const d = new Date(e.entryDate);
-          return d.getFullYear() === now.getFullYear() && 
-                 d.getMonth() === now.getMonth() && 
-                 d.getDate() === now.getDate();
-        });
-        
-        if (todayEntry) {
-          const moodId = todayEntry.moodId;
-          let calculatedEnergy = 'medium';
-          if (['awful', 'bad'].includes(moodId)) calculatedEnergy = 'low';
-          if (['good', 'great'].includes(moodId)) calculatedEnergy = 'high';
-          setEnergy(calculatedEnergy);
+      if (todayTasks.length === 0) {
+        // No tasks yet → we need to generate. But energy must be known first so
+        // the AI can tailor effort. If it isn't logged, block and ask urgently.
+        if (!resolvedEnergy) {
+          setAwaitingGenerate(true);
+          setShowEnergyModal(true);
+          setLoading(false);
+          return;
         }
+        await generateTasks(headers, resolvedEnergy);
+        todayTasks = await fetchTodayTasks(headers);
       }
 
+      setTasks(todayTasks);
     } catch (err) {
       console.error('Failed to fetch data:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Record an energy pick (persist + state). When `triggerGenerate` is set, this
+  // is the answer to the urgent prompt — run the blocked generation with it.
+  const selectEnergy = async (value, { triggerGenerate = false } = {}) => {
+    setEnergy(value);
+    localStorage.setItem(energyStorageKey, value);
+    setShowEnergyModal(false);
+
+    if (triggerGenerate && awaitingGenerate) {
+      setAwaitingGenerate(false);
+      setLoading(true);
+      try {
+        const token = getToken();
+        const headers = { Authorization: `Bearer ${token}` };
+        await generateTasks(headers, value);
+        const todayTasks = await fetchTodayTasks(headers);
+        setTasks(todayTasks);
+        await fetchHistory(headers);
+      } catch (err) {
+        console.error('Failed to generate tasks:', err);
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -348,7 +403,7 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
                 return (
                   <button
                     key={e.id}
-                    onClick={() => setEnergy(e.id)}
+                    onClick={() => selectEnergy(e.id)}
                     style={{
                       display: 'flex', alignItems: 'center', gap: 6,
                       padding: '8px 14px', borderRadius: 12,
@@ -699,6 +754,77 @@ export default function CommandCenter({ intent, systems, userName, onSystemsUpda
           </div>
         </div>
       </div>
+      {/* Urgent Energy Check-in — blocks task generation until answered */}
+      <AnimatePresence>
+        {showEnergyModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 400,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'rgba(0, 0, 0, 0.65)',
+              backdropFilter: 'blur(10px)',
+              padding: 20
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+              transition={{ type: 'spring', damping: 24, stiffness: 340 }}
+              style={{
+                width: '100%',
+                maxWidth: 440,
+                background: 'var(--bg-card-solid)',
+                borderRadius: 28,
+                padding: 36,
+                boxShadow: 'var(--shadow-lg)',
+                border: '1px solid var(--border-card)',
+                textAlign: 'center'
+              }}
+            >
+              <div style={{ fontSize: 42, marginBottom: 12 }}>⚡</div>
+              <h2 style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-heading)', margin: '0 0 8px 0' }}>
+                How's your energy?
+              </h2>
+              <p style={{ fontSize: 14, color: 'var(--text-secondary)', fontWeight: 500, margin: '0 0 24px 0', lineHeight: 1.5 }}>
+                We tailor today's tasks to how you're feeling. Pick a level to generate your mission.
+              </p>
+              <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+                {ENERGY_OPTIONS.map(e => {
+                  const Icon = e.icon;
+                  return (
+                    <motion.button
+                      key={e.id}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => selectEnergy(e.id, { triggerGenerate: true })}
+                      style={{
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+                        padding: '18px 24px', borderRadius: 18,
+                        background: `${e.color}15`,
+                        border: `1.5px solid ${e.color}`,
+                        cursor: 'pointer', fontSize: 14, fontWeight: 700,
+                        color: e.color, minWidth: 96,
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      <Icon size={28} /> {e.label}
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <AnimatePresence>
         {selectedTask && (
           <motion.div

@@ -36,10 +36,49 @@ router.get("/today", auth, async (req, res) => {
 router.post("/generate", auth, async (req, res) => {
   try {
     const { start, end } = getDateRange(new Date());
+    const { energy } = req.body || {};
 
     const activeIntents = await Intent.find({ userId: req.userId, status: "active" });
     if (!activeIntents || activeIntents.length === 0) {
       return res.json({ tasks: [], generated: false, message: "No active intent" });
+    }
+
+    // Any tasks still pending from a previous day are treated as SKIPPED when the
+    // user pulls a fresh batch — uncompleted work doesn't silently carry over.
+    const stalePending = await DailyTask.find({
+      userId: req.userId,
+      status: "pending",
+      scheduledDate: { $lt: start }
+    });
+    if (stalePending.length > 0) {
+      const now = new Date();
+      const timeOfDay = now.getHours() < 12 ? "morning" : now.getHours() < 17 ? "afternoon" : "evening";
+
+      await DailyTask.updateMany(
+        { _id: { $in: stalePending.map(t => t._id) } },
+        { status: "skipped", skippedAt: now }
+      );
+
+      await BehaviorLog.insertMany(
+        stalePending.map(t => ({
+          userId: req.userId,
+          intentId: t.intentId,
+          systemId: t.systemId,
+          taskId: t._id,
+          event: "task_skipped",
+          metadata: { timeOfDay, notes: "Auto-skipped: not completed before new tasks were generated" }
+        }))
+      );
+
+      // Bump skip metrics and break the streak on each affected system.
+      const systemIds = [...new Set(stalePending.map(t => t.systemId?.toString()).filter(Boolean))];
+      for (const sid of systemIds) {
+        const count = stalePending.filter(t => t.systemId?.toString() === sid).length;
+        await ActionSystem.findByIdAndUpdate(sid, {
+          $inc: { "metrics.totalSkipped": count },
+          $set: { "metrics.currentStreak": 0 }
+        });
+      }
     }
 
     const existingTasks = await DailyTask.find({
@@ -47,8 +86,13 @@ router.post("/generate", auth, async (req, res) => {
       scheduledDate: { $gte: start, $lte: end }
     });
 
-    const intentsWithTasks = new Set(existingTasks.map(t => t.intentId.toString()));
-    const intentsNeedingTasks = activeIntents.filter(i => !intentsWithTasks.has(i._id.toString()));
+    // Only count real (AI-generated) tasks as satisfying an intent. Intents that
+    // only have fallback placeholders should be retried so a transient AI/quota
+    // failure doesn't freeze the user's day on generic "Focus session" tasks.
+    const intentsWithRealTasks = new Set(
+      existingTasks.filter(t => !t.isFallback).map(t => t.intentId.toString())
+    );
+    const intentsNeedingTasks = activeIntents.filter(i => !intentsWithRealTasks.has(i._id.toString()));
 
     if (intentsNeedingTasks.length === 0) {
       return res.json({ tasks: existingTasks, generated: false, message: "Tasks already exist for today" });
@@ -79,9 +123,17 @@ router.post("/generate", auth, async (req, res) => {
         `- [${t.systemName}] ${t.title} (${t.status})`
       ).join("\n");
 
-      const systemDescriptions = systems.map(s => 
+      const systemDescriptions = systems.map(s =>
         `- ${s.name} (Weight: ${s.weight}%)`
       ).join("\n");
+
+      const energyGuidance = energy
+        ? `\nThe user's self-reported energy level for today is: ${String(energy).toUpperCase()}.
+- If LOW: favor lighter, shorter tasks (light effort, 15-25 min) and avoid stacking deep-work blocks.
+- If MEDIUM: aim for a balanced mix of light and medium tasks.
+- If HIGH: it's a good day for deep, challenging tasks (deep effort, up to 60 min).
+Factor this energy level into the effort and estimatedMinutes you assign.\n`
+        : "";
 
       const prompt = `You are an intelligent, daily progressive task generator for a productivity app.
 The user is working towards this specific goal: "${intent.title}"
@@ -92,7 +144,7 @@ ${systemDescriptions}
 
 Here is the user's recent task history (from the last 48 hours):
 ${recentProgressText || "No recent tasks. This might be their first day, or they took a break."}
-
+${energyGuidance}
 Your job is to generate EXACTLY ${dailyCount} NEW, highly actionable tasks for TODAY.
 IMPORTANT RULES:
 1. DO NOT ASSIGN REPEATING HABITS. We want the user to progressively move forward towards their goal.
@@ -115,6 +167,7 @@ Return ONLY a valid JSON array with this exact structure, no markdown fences:
 ]`;
 
       let generatedTasks = [];
+      let usedFallback = false;
       try {
         const text = await callGemini(prompt, { useTaskKey: true });
         let jsonStr = text;
@@ -125,7 +178,9 @@ Return ONLY a valid JSON array with this exact structure, no markdown fences:
         generatedTasks = JSON.parse(jsonStr);
       } catch (aiErr) {
         console.error("AI Generation failed, falling back to basic task slots", aiErr.message || aiErr);
-        // Fallback to minimal placeholder tasks if AI fails
+        // Fallback to minimal placeholder tasks if AI fails. These are flagged so
+        // the next /generate call retries the AI instead of treating them as final.
+        usedFallback = true;
         generatedTasks = systems.map(s => ({
           title: `Focus session: ${s.name}`,
           description: `Spend some focused time working on the active tasks in your ${s.name} system.`,
@@ -135,6 +190,16 @@ Return ONLY a valid JSON array with this exact structure, no markdown fences:
           systemName: s.name
         })).slice(0, dailyCount);
       }
+
+      // Clear any stale, untouched fallback placeholders for this intent before
+      // (re)generating, so retries replace them instead of duplicating.
+      await DailyTask.deleteMany({
+        userId: req.userId,
+        intentId: intent._id,
+        scheduledDate: { $gte: start, $lte: end },
+        isFallback: true,
+        status: "pending"
+      });
 
       // Map generated tasks back to actual system IDs
       for (const t of generatedTasks) {
@@ -150,6 +215,7 @@ Return ONLY a valid JSON array with this exact structure, no markdown fences:
             category: t.category || 'mixed',
             effort: t.effort || 'medium',
             estimatedMinutes: t.estimatedMinutes || 30,
+            isFallback: usedFallback,
             status: "pending",
             scheduledDate: start,
             systemName: matchedSystem.name,
@@ -165,10 +231,13 @@ Return ONLY a valid JSON array with this exact structure, no markdown fences:
       savedTasks = await DailyTask.insertMany(allGeneratedTasks);
     }
 
-    const finalTasks = [...existingTasks, ...savedTasks];
-    finalTasks.sort((a, b) => (b.effort === 'deep' ? 1 : 0) - (a.effort === 'deep' ? 1 : 0));
+    // Re-query so the response reflects any stale fallback tasks we deleted above.
+    const finalTasks = await DailyTask.find({
+      userId: req.userId,
+      scheduledDate: { $gte: start, $lte: end }
+    }).sort({ effort: -1, createdAt: 1 });
 
-    res.json({ tasks: finalTasks, generated: true, message: `Generated ${savedTasks.length} tasks` });
+    res.json({ tasks: finalTasks, generated: savedTasks.length > 0, message: `Generated ${savedTasks.length} tasks` });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Server error" });
