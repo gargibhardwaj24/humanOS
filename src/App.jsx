@@ -13,6 +13,7 @@ import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import Support from "./pages/Support";
 import Share from "./pages/Share";
+import Notifications from "./pages/Notifications";
 import { initAuth, getToken } from "./utils/authToken";
 
 function Protected({ children }) {
@@ -51,7 +52,7 @@ function App() {
     }
   }, [location.pathname]);
 
-  // Scroll to top on route change
+  // Scroll to top on route changeh
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
@@ -98,6 +99,7 @@ function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/support" element={<Support />} />
           <Route path="/share" element={<Protected><Share /></Protected>} />
+          <Route path="/notifications" element={<Protected><Notifications /></Protected>} />
           <Route 
             path="/profile" 
             element={<Protected><Profile /></Protected>} 

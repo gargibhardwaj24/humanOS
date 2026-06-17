@@ -113,6 +113,8 @@ export default function DashboardNav() {
         {/* Right actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
+            onClick={() => nav('/notifications')}
+            title="Notifications"
             style={{
               width: 40,
               height: 40,
