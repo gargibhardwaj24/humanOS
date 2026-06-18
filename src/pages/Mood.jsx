@@ -1,6 +1,13 @@
+import { apiFetch } from "../utils/api";
+import { API_BASE } from "../config";
 import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, ArrowLeft, MoreHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, ArrowLeft, MoreHorizontal, ChevronLeft, ChevronRight, Bell, Settings } from 'lucide-react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import DashboardNav from '../components/DashboardNav';
+import { useTheme } from '../context/ThemeContext';
+import { useUser } from '../context/UserContext';
+import MathLoader from '../components/MathLoader';
 import MoodScene from '../features/mood/MoodScene';
 import MoodSelector, { MOODS } from '../features/mood/MoodSelector';
 import JournalCard from '../features/mood/JournalCard';
@@ -9,6 +16,9 @@ import MonthJournalModal from '../features/mood/MonthJournalModal';
 import MarbleEntryModal from '../features/mood/MarbleEntryModal';
 
 export default function Mood() {
+  const nav = useNavigate();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [marbles, setMarbles] = useState([]);
   const [isLidOpen, setIsLidOpen] = useState(false);
   const [pendingDrop, setPendingDrop] = useState(null);
@@ -16,19 +26,22 @@ export default function Mood() {
   const [viewDate, setViewDate] = useState(new Date());
   const [selectedMarbleInfo, setSelectedMarbleInfo] = useState(null);
   const [overflowMessage, setOverflowMessage] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const { user } = useUser();
+  const userName = user.name;
 
-  // Mock data for the journal cards matching the reference style
+
   const [journalEntries, setJournalEntries] = useState([]);
 
-  // Fetch entries when viewDate changes
+
   useEffect(() => {
     const fetchEntries = async () => {
+      setLoading(true);
       try {
-        const d = viewDate;
-        const response = await fetch(`http://localhost:5000/api/entries?month=${d.getMonth()+1}&year=${d.getFullYear()}`);
+        const response = await apiFetch(`${API_BASE}/entries?month=${viewDate.getMonth()+1}&year=${viewDate.getFullYear()}`);
         if (response.ok) {
           const data = await response.json();
-          // Map MongoDB entries to the marble state format
+
           const mappedMarbles = data.map(entry => {
             const matchedMood = MOODS.find(m => m.id === entry.moodId) || MOODS.find(m => m.color === entry.color);
             let safeColor = matchedMood ? matchedMood.ballColor : entry.color;
@@ -46,8 +59,8 @@ export default function Mood() {
             };
           });
           setMarbles(mappedMarbles);
-          
-          // Map entries to Journal cards and sort newest first
+
+
           const sortedData = [...data].sort((a,b) => new Date(b.entryDate) - new Date(a.entryDate));
           const mappedJournals = sortedData.filter(entry => entry.journal || entry.reason).map(entry => {
             const date = new Date(entry.entryDate);
@@ -69,6 +82,8 @@ export default function Mood() {
         }
       } catch (err) {
         console.error("Failed to fetch marbles:", err);
+      } finally {
+        setLoading(false);
       }
     };
     fetchEntries();
@@ -81,7 +96,7 @@ export default function Mood() {
   const handleMarbleClick = useCallback((clickedMarble) => {
     const matchedMood = MOODS.find(m => m.id === clickedMarble.moodId) || MOODS.find(m => m.ballColor === clickedMarble.color || m.color === clickedMarble.color);
     
-    // Format the date if available
+
     let timeString = 'Unknown Date';
     if (clickedMarble.rawDate) {
        timeString = clickedMarble.rawDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' - ' + clickedMarble.rawDate.toLocaleDateString();
@@ -90,7 +105,7 @@ export default function Mood() {
        timeString = today.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' - ' + today.toLocaleDateString();
     }
 
-    // Determine reason and journal entry text
+
     const hasEntry = !!(clickedMarble.journalEntry || clickedMarble.reason);
     const displayReason = clickedMarble.reason || (hasEntry ? 'No reason provided' : 'No Entry');
     const displayJournal = clickedMarble.journalEntry || (hasEntry ? 'No detailed thoughts written for this entry.' : 'No entry was done for this marble.');
@@ -109,62 +124,54 @@ export default function Mood() {
   }, []);
 
   const handleDropMarble = useCallback((moodId, screenX) => {
-    setMarbles(prevMarbles => {
-      // Check 60 marble cap overflowing limit
-      if (prevMarbles.length >= 60) {
-        setOverflowMessage(true);
-        setTimeout(() => setOverflowMessage(false), 3000);
-        return prevMarbles; // Block jar logic from dropping
-      }
+    if (marbles.length >= 60) {
+      setOverflowMessage(true);
+      setTimeout(() => setOverflowMessage(false), 3000);
+      return;
+    }
 
-      const matchedMood = MOODS.find(m => m.id === moodId);
-      if (!matchedMood) return prevMarbles;
+    const matchedMood = MOODS.find(m => m.id === moodId);
+    if (!matchedMood) return;
 
-      let dropX = (Math.random() - 0.5) * 1.5;
-      if (typeof screenX === 'number') {
-          const screenWidth = window.innerWidth;
-          dropX = ((screenX / screenWidth) - 0.5) * 6;
-          dropX = Math.max(-1.2, Math.min(1.2, dropX));
-      }
-      
-      const newPosition = [dropX, 2.8, (Math.random() - 0.5) * 1.5];
-      const tempId = Date.now().toString();
-      
-      // Delay opening the modal so the marble has time to drop
-      setTimeout(() => {
-        setPendingDrop({
-          moodId: matchedMood.id,
-          color: matchedMood.color,
-          ballColor: matchedMood.ballColor,
-          position: newPosition,
-          tempId
-        });
-      }, 1500); // 1.5 seconds delay allows it to fall in
+    let dropX = (Math.random() - 0.5) * 1.5;
+    if (typeof screenX === 'number') {
+      const screenWidth = window.innerWidth;
+      dropX = ((screenX / screenWidth) - 0.5) * 6;
+      dropX = Math.max(-1.2, Math.min(1.2, dropX));
+    }
 
-      return [
-        ...prevMarbles, 
-        { id: tempId, color: matchedMood.ballColor, position: newPosition }
-      ];
+    const newPosition = [dropX, 2.8, (Math.random() - 0.5) * 1.5];
+    const tempId = Date.now().toString();
+
+    setPendingDrop({
+      moodId: matchedMood.id,
+      color: matchedMood.color,
+      ballColor: matchedMood.ballColor,
+      position: newPosition,
+      tempId
     });
-  }, []);
+  }, [marbles.length]);
+
+  const handleCancelEntry = () => {
+    setPendingDrop(null);
+  };
 
   const handleSaveEntry = async (journalText = "", reasonText = "") => {
     if (!pendingDrop) return;
-    
+
     const dropData = pendingDrop;
-    // Close modal immediately for snappy UI feel
-    setPendingDrop(null); 
-    
-    // Persist to backend asynchronously
+    setPendingDrop(null);
+
     try {
-      const moodId = dropData.moodId || 'unknown'; 
+      const moodId = dropData.moodId || 'unknown';
       const matchedMood = MOODS.find(m => m.id === moodId);
-      
-      const res = await fetch("http://localhost:5000/api/entries", {
+
+      const res = await apiFetch(`${API_BASE}/entries`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify({
-          userId: "anonymous", // mock user until auth is wired
           moodId,
           color: matchedMood ? matchedMood.color : dropData.color,
           position: dropData.position,
@@ -172,38 +179,51 @@ export default function Mood() {
           reason: reasonText
         })
       });
-      
-      // Optionally add the new entry to the journalEntries list immediately for the UI
+
       if (res.ok) {
         const responseData = await res.json();
         const date = responseData.entryDate ? new Date(responseData.entryDate) : new Date();
 
-        if (journalText.trim() || reasonText.trim()) {
-          const timeString = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' - ' + date.toLocaleDateString();
-          setJournalEntries(prev => [{
-             id: responseData._id || Date.now(),
-             moodColor: matchedMood ? matchedMood.color : dropData.color,
-             moodImg: matchedMood ? matchedMood.img : MOODS[0].img,
-             moodLabel: moodId.charAt(0).toUpperCase() + moodId.slice(1),
-             reason: reasonText || 'No reason provided',
-             time: timeString,
-             rawDate: date,
-             journalEntry: journalText
-          }, ...prev]);
-        }
-        
-        // Sync the temporary dropped marble to have its real ID and text
-        setMarbles(prev => prev.map(m => m.id === dropData.tempId ? {
-          ...m,
-          id: responseData._id || m.id,
+        setMarbles(prev => [...prev, {
+          id: responseData._id || dropData.tempId,
+          color: dropData.ballColor,
+          position: dropData.position,
           moodId,
           journalEntry: journalText,
           reason: reasonText,
           rawDate: date
-        } : m));
+        }]);
+
+        if (journalText.trim() || reasonText.trim()) {
+          const timeString = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' - ' + date.toLocaleDateString();
+          setJournalEntries(prev => [{
+            id: responseData._id || Date.now(),
+            moodColor: matchedMood ? matchedMood.color : dropData.color,
+            moodImg: matchedMood ? matchedMood.img : MOODS[0].img,
+            moodLabel: moodId.charAt(0).toUpperCase() + moodId.slice(1),
+            reason: reasonText || 'No reason provided',
+            time: timeString,
+            rawDate: date,
+            journalEntry: journalText
+          }, ...prev]);
+        }
       }
     } catch (err) {
       console.error("Failed to save marble to DB:", err);
+    }
+  };
+
+  const handleDeleteEntry = async (entryId) => {
+    try {
+      const res = await apiFetch(`${API_BASE}/entries/${entryId}`, {
+        method: "DELETE"
+      });
+      if (res.ok) {
+        setJournalEntries(prev => prev.filter(e => e.id !== entryId));
+        setMarbles(prev => prev.filter(m => m.id !== entryId));
+      }
+    } catch (err) {
+      console.error("Failed to delete entry:", err);
     }
   };
 
@@ -224,9 +244,29 @@ export default function Mood() {
   const currentYear = viewDate.getFullYear();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f8fafc] via-[#f0f8e3] to-[#e4f1cd] font-sans pb-20 relative overflow-hidden">
+    <div className="min-h-screen font-sans pb-20 relative overflow-hidden transition-colors duration-500" style={{ background: 'var(--bg-page-mood)' }}>
+
+      {loading && (
+        <div style={{
+          position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: 'var(--bg-page-mood)', zIndex: 50
+        }}>
+          <MathLoader text="Loading your mood jar..." />
+        </div>
+      )}
+
+      <DashboardNav />
+
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 mt-6 mb-4">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight" style={{ color: isDark?'hsla(82, 30%, 83%, 0.79)':'var(--text-heading)' }}>
+          How are you feeling, <span className="italic" style={{ fontFamily: 'Georgia, serif', color: isDark?'rgba(133, 206, 16, 0.9)':'var(--text-name)' }}>{userName}?</span>
+        </h1>
+        <p className="mt-2 text-sm sm:text-base font-medium max-w-xl" style={{ color: isDark?'hsla(82, 30%, 83%, 0.79)':'var(--text-secondary)' }}>
+          Capture your essence today. Every ripple in your mood is a step toward deeper self-awareness.
+        </p>
+      </div>
       
-      {/* Overflow Notification Toast */}
+
       <AnimatePresence>
         {overflowMessage && (
           <motion.div 
@@ -240,60 +280,61 @@ export default function Mood() {
         )}
       </AnimatePresence>
 
-      {/* Premium background styling blobs */}
-      <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-white/60 to-transparent pointer-events-none z-0"></div>
-      <div className="absolute -top-40 -right-40 w-96 h-96 bg-[#BED773]/20 rounded-full blur-[100px] pointer-events-none z-0"></div>
-      <div className="absolute bottom-40 -left-40 w-96 h-96 bg-[#E2F4C6]/40 rounded-full blur-[100px] pointer-events-none z-0"></div>
 
-      {/* Split Desktop Layout */}
+      <div className={`absolute top-0 left-0 w-full h-96 bg-gradient-to-b ${isDark ? 'from-transparent' : 'from-white/60'} to-transparent pointer-events-none z-0`}></div>
+      <div className={`absolute -top-40 -right-40 w-96 h-96 rounded-full blur-[100px] pointer-events-none z-0 ${isDark ? 'black/20' : 'bg-[#BED773]/20'}`}></div>
+      <div className={`absolute bottom-40 -left-40 w-96 h-96 rounded-full blur-[100px] pointer-events-none z-0 ${isDark ? 'black/20' : 'bg-[#E2F4C6]/20'}`}></div>
+
+
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 md:mt-16 relative z-0">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           
-          {/* Left Column: Mood Selector & Jar */}
+
           <div className="lg:col-span-7 flex flex-col items-center w-full">
             <div className="w-full max-w-lg mx-auto z-20 relative lg:mt-6">
               <MoodSelector onDragMarble={handleDragMarble} onDropMarble={handleDropMarble} />
             </div>
             
-            {/* 3D Scene Area */}
+
             <div className="w-full max-w-2xl mx-auto relative z-10 -mt-28 lg:-mt-20 pointer-events-auto">
               <MoodScene 
                 marbles={marbles} 
                 isLidOpen={isLidOpen} 
-                hasPendingDrop={!!pendingDrop} 
+                hasPendingDrop={!!pendingDrop}
                 onMarbleClick={handleMarbleClick}
+                isDark={isDark}
               />
             </div>
           </div>
 
-          {/* Right Column: Timeline & Context */}
+
           <div className="lg:col-span-5 flex flex-col relative z-40 lg:pl-4 space-y-6 lg:space-y-10 mb-20 lg:mb-10 lg:pt-6">
             
-            {/* Context Header: Navigation */}
+
             <div className="flex flex-col sm:flex-row lg:flex-row items-center sm:items-start lg:items-center justify-center lg:justify-start gap-4 p-3 sm:p-4 rounded-3xl backdrop-blur-md">
               <div className="flex items-center gap-1 sm:gap-2">
-                <button onClick={handlePrevMonth} className="p-2 bg-white/60 backdrop-blur-md rounded-xl hover:bg-white shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all border border-white/60">
-                  <ChevronLeft size={20} className="text-slate-700" />
+                <button onClick={handlePrevMonth} className="p-2 bg-[color:var(--bg-glass)] backdrop-blur-md rounded-xl hover:bg-[color:var(--bg-card-hover)] shadow-sm transition-all border border-[color:var(--border-glass)]">
+                  <ChevronLeft size={20} className="text-[color:var(--text-name)]" />
                 </button>
-                <h1 className="text-2xl sm:text-3xl lg:text-3xl font-bold text-slate-800 min-w-[160px] text-center tracking-tight">
+                <h1 style={{color: isDark ? 'hsla(82, 30%, 83%, 0.79)' : 'var(--text-name)'}} className="text-2xl sm:text-3xl lg:text-3xl font-bold text-[#3d5a0f] min-w-[160px] text-center tracking-tight">
                   {currentMonthName} {currentYear}
                 </h1>
-                <button onClick={handleNextMonth} className="p-2 bg-white/60 backdrop-blur-md rounded-xl hover:bg-white shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all border border-white/60">
-                  <ChevronRight size={20} className="text-slate-700" />
+                <button onClick={handleNextMonth} className="p-2 bg-[color:var(--bg-glass)] backdrop-blur-md rounded-xl hover:bg-[color:var(--bg-card-hover)] shadow-sm transition-all border border-[color:var(--border-glass)]">
+                  <ChevronRight size={20} className="text-[color:var(--text-name)]" />
                 </button>
               </div>
             </div>
 
-            {/* Journals Timeline List */}
+
             <div className="space-y-4 px-2">
                <div className="flex items-center justify-between mb-4 lg:mb-6">
-                 <h3 className="text-xl lg:text-2xl font-bold text-slate-800 flex items-center gap-2">
+                 <h3 style={{color: isDark ? 'hsla(82, 30%, 83%, 0.79)' : 'var(--text-name)'}} className="text-xl lg:text-2xl font-bold text-[#3d5a0f] flex items-center gap-2">
                    This week
-                   <span className="text-sm font-medium bg-white/60 px-2 py-0.5 rounded-lg text-slate-500 shadow-sm border border-white/50">{thisWeeksEntries.length}</span>
+                   <span className="text-sm font-medium bg-[color:var(--bg-glass)] px-2 py-0.5 rounded-lg text-[color:var(--text-name)] shadow-sm border border-[color:var(--border-glass)]">{thisWeeksEntries.length}</span>
                  </h3>
                  <button 
                    onClick={() => setIsMonthViewOpen(true)}
-                   className="text-sm font-bold text-[#b4d455] hover:text-[#9cbb45] transition-colors py-1.5 px-4 bg-white/60 hover:bg-white backdrop-blur-md border border-white shadow-sm rounded-xl"
+                   className="text-sm font-bold text-[color:var(--text-name)] hover:text-[color:var(--text-primary)] transition-colors py-1.5 px-4 bg-[color:var(--bg-glass)] hover:bg-[color:var(--bg-card-hover)] backdrop-blur-md border border-[color:var(--border-glass)] shadow-sm rounded-xl"
                  >
                    View full month
                  </button>
@@ -302,12 +343,12 @@ export default function Mood() {
                <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 pb-10 scrollbar-themed">
                  {thisWeeksEntries.length === 0 ? (
                    <div className="text-center bg-white/40 backdrop-blur-sm rounded-3xl p-8 border border-white/60 shadow-sm">
-                     <p className="text-slate-600 font-medium">No journals yet this week.</p>
-                     <p className="text-sm text-slate-500 mt-1">Drop a marble to record your mood!</p>
+                     <p className="text-[#5c7a2a] font-medium">No journals yet this week.</p>
+                     <p className="text-sm text-[#7a9a4a] mt-1">Drop a marble to record your mood!</p>
                    </div>
                  ) : (
                    thisWeeksEntries.map(entry => (
-                     <JournalCard key={entry.id} {...entry} />
+                     <JournalCard key={entry.id} {...entry} onDelete={() => handleDeleteEntry(entry.id)} />
                    ))
                  )}
                </div>
@@ -317,23 +358,23 @@ export default function Mood() {
         </div>
       </div>
 
-      {/* Journal Entry Modal */}
+
       <JournalModal 
         isOpen={!!pendingDrop} 
         moodColor={pendingDrop?.color} 
         moodImg={pendingDrop ? MOODS.find(m => m.id === pendingDrop.moodId)?.img : null}
-        onClose={() => handleSaveEntry("", "")} // Treating close as "Skip"
+        onClose={handleCancelEntry}
         onSave={handleSaveEntry} 
       />
 
-      {/* Month View Modal */}
+
       <MonthJournalModal 
         isOpen={isMonthViewOpen} 
         onClose={() => setIsMonthViewOpen(false)} 
         entries={journalEntries} 
       />
 
-      {/* Marble Click Detailed Entry Modal */}
+
       <MarbleEntryModal 
         isOpen={!!selectedMarbleInfo}
         entry={selectedMarbleInfo}

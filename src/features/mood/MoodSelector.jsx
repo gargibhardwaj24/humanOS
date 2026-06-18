@@ -14,11 +14,11 @@ export default function MoodSelector({ onDragMarble, onDropMarble }) {
 
   const handleDragEnd = (mood, event, info) => {
     onDragMarble(false);
-    // Check if dragged downwards towards the 3D Canvas
+
     if (info.offset.y > 40) {
       onDropMarble(mood.id, info.point.x);
       
-      // Hide the 2D marble temporarily to avoid the "double marble snap-back" visual
+
       setDroppedMoodId(mood.id);
       setTimeout(() => setDroppedMoodId(null), 800);
     }
@@ -32,13 +32,13 @@ export default function MoodSelector({ onDragMarble, onDropMarble }) {
   };
 
   return (
-    <div className="flex justify-center gap-4 border-2 border-[#BED773] bg-[#F2FDE0] sm:gap-6 md:gap-8 w-full max-w-lg mx-auto  backdrop-blur-xl p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/80 mb-8 relative z-10">
+    <div className="flex justify-center gap-4 bg-[color:var(--bg-glass)] border-[color:var(--border-glass)] sm:gap-6 md:gap-8 w-full max-w-lg mx-auto backdrop-blur-xl p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] mb-8 relative z-10 border-2">
       {MOODS.map((mood) => (
         <div key={mood.id} className="flex flex-col items-center gap-2">
-          {/* Small Jar Representation */}
+
           <div className="relative w-12 h-16 sm:w-16 sm:h-20 rounded-b-2xl rounded-t-md  overflow-visible flex items-end justify-center pb-2">
             
-            {/* Draggable Marble */}
+
             <motion.div
               drag
               dragSnapToOrigin
@@ -47,7 +47,6 @@ export default function MoodSelector({ onDragMarble, onDropMarble }) {
               onDoubleClick={() => handleDoubleTap(mood)}
               className="w-10 h-10 z-100 sm:w-12 sm:h-12 rounded-full cursor-grab active:cursor-grabbing flex items-center justify-center text-lg sm:text-xl z-50 relative transition-opacity duration-300"
               style={{
-                // Solid Color with slight 3D shading
                 background: `radial-gradient(circle at 35% 35%, ${mood.color} 0%, ${mood.color} 80%, rgba(0,0,0,0.3) 100%)`,
                 boxShadow: `inset -2px -2px 6px rgba(0,0,0,0.4), inset 3px 3px 6px rgba(255,255,255,0.4), 0 8px 16px rgba(0,0,0,0.15)`,
                 opacity: droppedMoodId === mood.id ? 0 : 1,
@@ -60,7 +59,7 @@ export default function MoodSelector({ onDragMarble, onDropMarble }) {
             </motion.div>
             
           </div>
-          <span className="text-xs sm:text-sm font-semibold text-slate-600">{mood.label}</span>
+          <span className="text-xs sm:text-sm font-semibold text-[color:var(--text-name)]">{mood.label}</span>
         </div>
       ))}
     </div>

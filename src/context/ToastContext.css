@@ -1,0 +1,132 @@
+.toast-container {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.toast {
+  position: relative;
+  min-width: 320px;
+  max-width: 450px;
+  background: #1c1c1c;
+  border-radius: 20px;
+  padding: 20px 24px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.toast.success {
+  border: 1px solid rgba(162, 232, 92, 0.2);
+}
+
+.toast.error {
+  border: 1px solid rgba(252, 109, 91, 0.2);
+}
+
+.toast-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex: 1;
+}
+
+.toast-icon-container {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  margin-top: 2px;
+}
+
+.toast-icon-container.success {
+  background: rgba(162, 232, 92, 0.15);
+  color: #a2e85c;
+}
+
+.toast-icon-container.error {
+  background: rgba(252, 109, 91, 0.15);
+  color: #fc6d5b;
+}
+
+.toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toast-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.toast-title.success {
+  color: #a2e85c;
+}
+
+.toast-title.error {
+  color: #fc6d5b;
+}
+
+.toast-message {
+  color: #a1a1aa;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.toast-close {
+  background: transparent;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  margin-left: 12px;
+}
+
+.toast-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e4e4e7;
+}
+
+.toast-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.3;
+  animation: shrink linear forwards;
+}
+
+.toast.success .toast-progress {
+  color: #a2e85c;
+}
+
+.toast.error .toast-progress {
+  color: #fc6d5b;
+}
+
+@keyframes shrink {
+  from { width: 100%; }
+  to { width: 0%; }
+}

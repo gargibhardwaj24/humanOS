@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- White background circle for dark mode browser tabs -->
+  <circle cx="100" cy="100" r="95" fill="#ffffff" />
+  <!-- The main 'h' and 'O' outline forming a leaf shape -->
+  <!-- Dark green outline color -->
+  <path d="M70,150 V80 C70,50 85,30 100,20 C115,30 130,50 130,80 C130,110 115,130 100,130 C85,130 70,110 70,80" 
+        stroke="#0f3d2b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  
+  <circle cx="100" cy="100" r="30" stroke="#0f3d2b" stroke-width="12" fill="none" />
+  
+  <!-- Left stem 'h' line -->
+  <line x1="70" y1="150" x2="70" y2="80" stroke="#0f3d2b" stroke-width="12" stroke-linecap="round" />
+
+  <!-- The inner light green curved stem -->
+  <path d="M85,150 C85,110 115,90 100,50" stroke="#8bc53f" stroke-width="10" stroke-linecap="round" fill="none" />
+  
+  <!-- Small leaf tip on the inner stem -->
+  <path d="M100,50 C105,40 115,40 115,50 C115,60 105,60 100,50 Z" fill="#8bc53f" />
+</svg>

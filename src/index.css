@@ -2,8 +2,134 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================
+   humanOS Theme System
+   ============================ */
+
+:root {
+  /* Page backgrounds */
+  --bg-primary: #f6fae8;
+  --bg-secondary: #edf5d8;
+  --bg-tertiary: #e8f2cc;
+  --bg-quaternary: #f0f7e0;
+  --bg-page: linear-gradient(135deg, #f6fae8 0%, #edf5d8 30%, #e8f2cc 60%, #f0f7e0 100%);
+  --bg-page-mood: linear-gradient(to bottom right, #f8fafc, #f0f8e3, #e4f1cd);
+  --bg-page-focus: #f1f6ea;
+  --bg-page-goals: radial-gradient(circle at 50% 20%, #effff1 0%, #d5eed7 100%);
+
+  /* Card / Glass surfaces */
+  --bg-card: rgba(255, 255, 255, 0.5);
+  --bg-card-solid: rgba(255, 255, 255, 0.7);
+  --bg-card-hover: rgba(255, 255, 255, 0.8);
+  --bg-glass: rgba(255, 255, 255, 0.4);
+  --bg-glass-strong: rgba(255, 255, 255, 0.6);
+
+  /* Nav */
+  --bg-nav: rgba(255, 255, 255, 0.4);
+  --bg-nav-active: #ffffff;
+  --bg-nav-btn: rgba(255, 255, 255, 0.5);
+
+  /* Text */
+  --text-primary: #1e293b;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --text-heading: #1e293b;
+  --text-name: #36510a;
+
+  /* Borders */
+  --border-card: rgba(255, 255, 255, 0.5);
+  --border-glass: rgba(255, 255, 255, 0.5);
+
+  /* Accent (brand greens — consistent across modes, with slight tweaks) */
+  --accent: #3d5a0f;
+  --accent-light: #6b9e1f;
+  --accent-muted: #5c8a1a;
+  --accent-bg: #e2f4c6;
+  --accent-bg-subtle: #edf5e1;
+  --accent-surface: #c5df8b;
+
+  /* Ambient glow orbs */
+  --glow-1: rgba(190, 215, 115, 0.15);
+  --glow-2: rgba(226, 244, 198, 0.3);
+  --glow-3: rgba(210, 235, 161, 0.15);
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+  /* Chart / bar specific */
+  --bar-bg: #cbe0ba;
+  --bar-fg: #3e620d;
+
+  /* CTA gradient */
+  --cta-gradient: linear-gradient(135deg, #d4e8a0 0%, #c0dc70 40%, #a8cf50 100%);
+}
+
+:root.dark {
+  /* Page backgrounds - Sleek Black/Dark Grey */
+  --bg-primary: #0a0a0a;
+  --bg-secondary: #111111;
+  --bg-tertiary: #171717;
+  --bg-quaternary: #1a1a1a;
+  --bg-page: #00160E;
+  --bg-page-mood: #00160E;
+  --bg-page-focus: #00160E;
+  --bg-page-goals: #00160E;
+
+  /* Card / Glass surfaces */
+  --bg-card: linear-gradient(135deg, #101010 0%, #161718 100%);
+  --bg-card-solid: #1a1a1a;
+  --bg-card-hover: #262626;
+  --bg-glass: rgba(9, 9, 9, 0.03);
+  --bg-glass-strong: rgba(255, 255, 255, 0.08);
+
+  /* Nav */
+  --bg-nav: rgba(255, 255, 255, 0.05);
+  --bg-nav-active: rgba(255, 255, 255, 0.1);
+  --bg-nav-btn: rgba(255, 255, 255, 0.05);
+
+  /* Text - Neutral Whites/Greys */
+  --text-primary: #ffffff;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --text-heading: #ffffff;
+  --text-name: #84cc16; 
+
+  /* Borders */
+  --border-card: rgba(255, 255, 255, 0.06);
+  --border-glass: rgba(255, 255, 255, 0.04);
+
+  /* Accent (Vibrant lime greens) */
+  --accent: #a3e635; /* Bright lime */
+  --accent-light: #bef264;
+  --accent-muted: #65a30d;
+  --accent-bg: rgba(132, 204, 22, 0.1);
+  --accent-bg-subtle: rgba(132, 204, 22, 0.05);
+  --accent-surface: #4d7c0f;
+
+  /* Ambient glow orbs - very subtle in this theme or removed */
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --glow-3: transparent;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+
+  /* Chart / bar specific */
+  --bar-bg: #36843c98;
+  --bar-fg: #a3e635;
+
+  /* CTA gradient */
+  --cta-gradient: linear-gradient(135deg, #65a30d 0%, #4d7c0f 100%);
+}
+
+/* Smooth theme transitions */
+body {
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
 @layer utilities {
-  /* Themed thin scrollbar — Webkit (Chrome, Edge, Safari) */
   .scrollbar-themed::-webkit-scrollbar {
     width: 5px;
   }
@@ -18,7 +144,6 @@
   .scrollbar-themed::-webkit-scrollbar-thumb:hover {
     background: rgba(80, 120, 30, 0.85);
   }
-  /* Firefox */
   .scrollbar-themed {
     scrollbar-width: thin;
     scrollbar-color: rgba(100, 140, 40, 0.6) transparent;
